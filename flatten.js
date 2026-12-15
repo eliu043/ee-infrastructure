@@ -34,15 +34,46 @@
 
   const tileLng = (x, z) => x / 2 ** z * 360 - 180;
   const tileLat = (y, z) => { const n = Math.PI - 2 * Math.PI * y / 2 ** z; return 180 / Math.PI * Math.atan(Math.sinh(n)); };
-  async function level(buf, z, x, y) {
+  // Despike: the AWS terrain tiles' coarser levels (z9–z12) hold patches of resampling noise where the source data meets
+  // water, e.g. near Marhanets (34.757°E 47.575°N): spikes to +1,771 m and pits to −1,008 m in ~50 m ground, which the
+  // terrain draws as needles. A point that differs from a 3×3 neighbour by more than `thr` is checked against the median
+  // of its 7×7 window and replaced by it if it is still more than `thr` off. Two passes clear patches a few pixels wide.
+  function despike(p, S, z, y) {
+    const H = new Float32Array(S * S);
+    for (let k = 0; k < S * S; k++) H[k] = p[k * 4] * 256 + p[k * 4 + 1] + p[k * 4 + 2] / 256 - 32768;
+    const latMid = tileLat(y + 0.5, z), px = 40075016 * Math.cos(latMid * Math.PI / 180) / 2 ** z / S;
+    const thr = Math.max(60, 0.5 * px), cl = v => v < 0 ? 0 : v >= S ? S - 1 : v, win = [], fix = new Map();
+    for (let pass = 0; pass < 2; pass++) {
+      fix.clear();
+      for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+        const h = H[j * S + i]; let jump = 0;
+        for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) jump = Math.max(jump, Math.abs(h - H[cl(j + dj) * S + cl(i + di)]));
+        if (jump <= thr) continue;
+        win.length = 0;
+        for (let dj = -3; dj <= 3; dj++) for (let di = -3; di <= 3; di++) win.push(H[cl(j + dj) * S + cl(i + di)]);
+        win.sort((u, v) => u - v); const med = win[24];
+        if (Math.abs(h - med) > thr) fix.set(j * S + i, med);
+      }
+      if (!fix.size) break;
+      fix.forEach((v, k) => { H[k] = v; });
+    }
+    let fixed = 0;
+    for (let k = 0; k < S * S; k++) {
+      const h0 = p[k * 4] * 256 + p[k * 4 + 1] + p[k * 4 + 2] / 256 - 32768; if (Math.abs(h0 - H[k]) < 0.01) continue;
+      const v = Math.max(0, Math.min(65535.99, H[k] + 32768));
+      p[k * 4] = Math.floor(v / 256); p[k * 4 + 1] = Math.floor(v) % 256; p[k * 4 + 2] = Math.floor((v - Math.floor(v)) * 256); fixed++;
+    }
+    return fixed;
+  }
+  async function level(buf, z, x, y, flat) {
     const bmp = await createImageBitmap(new Blob([buf], { type: 'image/png' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
     const S = bmp.width, cv = new OffscreenCanvas(S, S), cx = cv.getContext('2d', { willReadFrequently: true });
     cx.drawImage(bmp, 0, 0); bmp.close && bmp.close();
     const img = cx.getImageData(0, 0, S, S), p = img.data;
     const lngs = new Float64Array(S), lats = new Float64Array(S);
     for (let i = 0; i < S; i++) { lngs[i] = tileLng(x + (i + 0.5) / S, z); lats[i] = tileLat(y + (i + 0.5) / S, z); }
-    let changed = 0;
-    for (let j = 0; j < S; j++) {
+    let changed = despike(p, S, z, y);
+    if (flat) for (let j = 0; j < S; j++) {
       if (lats[j] > G.north + G.dlat || lats[j] < G.south - G.dlat) continue;
       for (let i = 0; i < S; i++) {
         const s = sample(lngs[i], lats[j]); if (s.w <= 0) continue;
@@ -60,10 +91,9 @@
     const k = `${z}/${x}/${y}`; if (cache.has(k)) { const v = cache.get(k); cache.delete(k); cache.set(k, v); return v; }
     const pr = (async () => {
       const buf = await TileNet.get(DEM_URL(z, x, y), priority); const g = await ready;
-      if (!g) return buf;
       const w = tileLng(x, z), e = tileLng(x + 1, z), n = tileLat(y, z), s = tileLat(y + 1, z);
-      if (e < g.west || w > g.east || s > g.north || n < g.south) return buf; // nowhere near the plant
-      return level(buf, z, x, y);
+      const near = !!g && !(e < g.west || w > g.east || s > g.north || n < g.south); // levelled only near the plant
+      try { return await level(buf, z, x, y, near); } catch (err) { return buf; }   // every tile is despiked
     })();
     pr.catch(() => cache.delete(k));
     cache.set(k, pr); if (cache.size > 1500) cache.delete(cache.keys().next().value);

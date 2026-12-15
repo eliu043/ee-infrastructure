@@ -2,7 +2,7 @@
 Run: python3 build_data.py   (from this folder)
 Sources are all in ../research; nothing new is invented here."""
 import json, pathlib
-from shapely.geometry import shape, mapping
+from shapely.geometry import shape, mapping, LineString, Point
 
 R = pathlib.Path(__file__).resolve().parent.parent / "research"
 OUT = pathlib.Path(__file__).resolve().parent / "data.js"
@@ -22,12 +22,20 @@ def fc(features):
 
 
 layers = load("network-scan/map-layers.geojson")["features"]
+# transmission grid: the wide OSM pull (network-scan/query-grid-wide.overpassql, 45.5-49.6 N, 31.0-38.6 E), so lines run
+# off-frame instead of stopping at the edge of the local scan (which ended at 32.9-35.4 E / 48.0 N)
 grid = []
-for f in layers:
-    p = f["properties"]
-    if p["layer"] == "power_line" and p.get("kv") in (150, 154, 330, 750):
-        grid.append({"type": "Feature", "properties": {"kv": p["kv"], "name": p.get("name", "")},
-                     "geometry": simp(f["geometry"], 0.0003)})
+for e in load("network-scan/raw/grid-wide.json")["elements"]:
+    if e.get("type") != "way" or "geometry" not in e: continue
+    kvs = [int(v) // 1000 for v in e["tags"].get("voltage", "").split(";") if v.strip().isdigit()]
+    kv = max(kvs) if kvs else 0
+    if kv not in (150, 154, 330, 750): continue        # same classes as the legend (220/400 kV left out, as before)
+    coords = [[pt["lon"], pt["lat"]] for pt in e["geometry"]]
+    if len(coords) < 2: continue
+    ln = LineString([(x * 0.6756, y) for x, y in coords])          # ~equal-distance degrees at 47.5 N (cos 47.5)
+    dkm = round(ln.distance(Point(34.5881 * 0.6756, 47.5102)) * 111.2)   # nearest approach to ZNPP, km (the film fades far lines)
+    grid.append({"type": "Feature", "properties": {"kv": kv, "name": e["tags"].get("name", ""), "d": dkm},
+                 "geometry": simp({"type": "LineString", "coordinates": coords}, 0.0003)})
 
 znpp = [{"type": "Feature", "properties": f["properties"], "geometry": simp(f["geometry"], 0.0001)}
         for f in load("attack-events/znpp-lines.geojson")["features"]]

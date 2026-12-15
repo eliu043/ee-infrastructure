@@ -211,7 +211,7 @@ window.STORY = {
       { t: 1.6, d: 5.4, ll: P.pond, title: 'Cooling pond', sub: 'Topped up from the Kakhovka reservoir', h: 90, side: 'l' },
       { t: 5, d: 6, ll: [33.95, 47.25], title: 'Kakhovka reservoir', sub: '~2,040 km² of water each summer, 2019–22', h: 70 },
       { t: 16, d: 5.6, ll: [33.95, 47.25], title: 'The bed turns green', sub: 'Water 2,040 → 120 km²; 1,360 km² vegetated by summer 2025', h: 70 },
-      { t: 18.6, d: 4, ll: [34.45, 47.05], title: 'The land dries', sub: 'Moisture index down 0.10–0.12 on both banks · irrigated fields most', h: 60, side: 'r' },
+      { t: 18.6, d: 4, ll: [34.35, 47.39], title: 'The land dries', sub: 'Moisture index down 0.10–0.12 on both banks · irrigated fields most', h: 60, side: 'r' },
       { t: 22.6, d: 6, ll: P.pond, title: 'Cooling pond', sub: 'No longer refilled · ~1 cm a day lost (Aug 2023)', h: 120, side: 'r' },
       { t: 31.1, d: 6, ll: [34.5916, 47.5102], title: '11 groundwater wells · ~250 m³/h', sub: 'Feed the spray ponds that cool the six shut-down reactors (IAEA, Nov 2023)', h: 150 },
       { t: 37.1, d: 2, ll: [34.5965, 47.5075], title: 'Reported around the spray-pond perimeter', sub: 'Individual well sites not published or visible in available imagery', h: 60, side: 'r' },

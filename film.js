@@ -1,6 +1,7 @@
 /* Infrastructure: Instruments of Power — film engine. Deterministic: everything is a function of the master clock T,
    so scrubbing / re-recording always gives the same shot. Content lives in story.js. */
 (() => {
+const LC_PIECES = window.PL_LC_PIECES || [];
 const D = window.PL_DATA, X = window.PL_EXTRA || {}, ST = window.STORY, P = ST.places;
 const $ = s => document.querySelector(s);
 const qs = new URLSearchParams(location.search);
@@ -186,10 +187,11 @@ function buildLayers() {
   map.addSource('wellCand', { type: 'geojson', data: D.wellCandidates || FC([]) });
   const LC = D.landchange;
   if (LC) {
-    const b = LC.bounds, coords = [[b.west, b.north], [b.east, b.north], [b.east, b.south], [b.west, b.south]];
-    ['ndvi-2021', 'ndvi-2025', 'ndvi-change', 'ndmi-change'].forEach(k => {
-      map.addSource('lc-' + k, { type: 'image', url: `landchange/${k}.jpg`, coordinates: coords });
-    });
+    // each map comes in tile-aligned pieces (tools/mask_landchange.py): over 3D terrain MapLibre draws an image only
+    // inside one map tile, so a single image was cut at the tile edges
+    ['ndvi-2021', 'ndvi-2025', 'ndvi-change', 'ndmi-change'].forEach(k => LC_PIECES.forEach(([id, [w, s, e, n]]) => {
+      map.addSource(`lc-${k}-${id}`, { type: 'image', url: `landchange/${k}-${id}.webp`, coordinates: [[w, n], [e, n], [e, s], [w, s]] });
+    }));
   }
   map.addSource('fort', { type: 'geojson', data: D.fort || FC([]) });
   map.addSource('supplyEvents', { type: 'geojson', data: D.supplyEvents || FC([]) });
@@ -255,15 +257,18 @@ function buildLayers() {
   add({ id: 'plant-dot', type: 'circle', source: 'plant', paint: { 'circle-color': '#fff', 'circle-radius': 4, 'circle-blur': 0.3, 'circle-opacity': 0 } });
 
   if (D.landchange) ['ndvi-2021', 'ndvi-2025', 'ndvi-change', 'ndmi-change'].forEach(k =>   // above imagery, below vectors
-    map.addLayer({ id: 'lc-' + k, type: 'raster', source: 'lc-' + k, paint: { 'raster-opacity': 0, 'raster-fade-duration': 0 } }, 'res-fill'));
+    LC_PIECES.forEach(([id]) => map.addLayer({ id: `lc-${k}-${id}`, type: 'raster', source: `lc-${k}-${id}`, paint: { 'raster-opacity': 0, 'raster-fade-duration': 0 } }, 'res-fill')));
   reg('s2021', pp('s2021', 'raster-opacity')); reg('s2024', pp('s2024', 'raster-opacity')); reg('s2023', pp('s2023', 'raster-opacity')); reg('s2025', pp('s2025', 'raster-opacity')); reg('esri', pp('esri', 'raster-opacity'));
   reg('lights', pp('lights', 'raster-opacity')); if (window.STORY.nightLights) reg('eeLights', pp('eeLights', 'raster-opacity')); reg('dnb20260124', pp('dnb20260124', 'raster-opacity')); reg('hillshade', CANVAS_NOISY ? () => {} : pp('hillshade', 'hillshade-exaggeration'));
   reg('reservoir', pp('res-fill', 'fill-opacity', 0.35));
   reg('frontline', pp('front-fill', 'fill-opacity', 0.12), pp('front-line', 'line-opacity', 0.75));
   reg('canals', pp('canals', 'line-opacity'));
   if (window.PL_BANKS) ['occ', 'ua'].forEach(k => reg('bank_' + k, pp(`bank-${k}-fill`, 'fill-opacity', 0.2), pp(`bank-${k}-glow`, 'line-opacity', 0.45), pp(`bank-${k}-line`, 'line-opacity', 0.95)));
-  reg('grid', pp('grid-glow', 'line-opacity', 0.35), pp('grid-core', 'line-opacity', 0.9));
-  reg('gridflow', pp('grid-flow', 'line-opacity', 0.75));
+  // the grid runs well past the frame; lines fade with distance from the plant (d, km) so its own lines still lead
+  const near = ['interpolate', ['linear'], ['coalesce', ['get', 'd'], 0], 60, 1, 220, 0.35];
+  const ppNear = (id, k) => Object.assign(v => map.setPaintProperty(id, 'line-opacity', ['*', v * k, near]), { layer: id });
+  reg('grid', ppNear('grid-glow', 0.35), ppNear('grid-core', 0.9));
+  reg('gridflow', ppNear('grid-flow', 0.75));
   reg('znpp', znppPaint); L.znpp.ids = ['znpp-glow', 'znpp-core', 'znpp-dead'];
   reg('particles', pp('particles', 'circle-opacity'));
   reg('zones', pp('zones-line', 'line-opacity', 1), pp('zones-fill', 'fill-opacity', 1));
@@ -273,7 +278,8 @@ function buildLayers() {
   reg('railDisused', pp('rail-disused', 'line-opacity'));
   reg('supplyEvents', pp('supply-events', 'circle-opacity', 0.9), pp('supply-events', 'circle-stroke-opacity', 0.9));
   reg('fort', pp('fort-line-glow', 'line-opacity', 0.5), pp('fort-line', 'line-opacity'), pp('fort-pt', 'circle-stroke-opacity'), pp('fort-pt-dot', 'circle-opacity'));
-  ['ndvi-2021', 'ndvi-2025', 'ndvi-change', 'ndmi-change'].forEach(k => { reg('lc:' + k, v => map.getLayer('lc-' + k) && map.setPaintProperty('lc-' + k, 'raster-opacity', v * 0.92)); if (map.getLayer('lc-' + k)) L['lc:' + k].ids = ['lc-' + k]; });
+  ['ndvi-2021', 'ndvi-2025', 'ndvi-change', 'ndmi-change'].forEach(k => { const ids = LC_PIECES.map(([id]) => `lc-${k}-${id}`).filter(id => map.getLayer(id));
+    reg('lc:' + k, v => ids.forEach(id => map.setPaintProperty(id, 'raster-opacity', v * 0.92))); L['lc:' + k].ids = ids; });
   reg('lclegend', v => { const el = $('#lclegend'), d = v > 0.01 ? '' : 'none'; el.style.opacity = v; if (el.style.display !== d) { el.style.display = d; legendEmpty(); } });
   reg('chart', domOp('#chart'));
   reg('wells', pp('wells-zone', 'fill-opacity', 0.35), pp('wells-zone-line', 'line-opacity', 0.9), pp('spray-ponds', 'fill-opacity', 0.45),
@@ -808,8 +814,9 @@ function render(dt) {
   const sc = ST.scenes[i], tl = T - sc.start;
   const c = blended(cam(sc, tl));
   // vertical exaggeration eases with altitude: dramatic when wide, near-true in close-ups
-  const ex = Math.round(lerp(ST.exaggeration, ST.exaggerationClose, clamp((c.z - 8.5) / 4.5, 0, 1)) * 10) / 10;
-  if (map.terrain && map.terrain.exaggeration !== ex) { map.terrain.exaggeration = ex; }
+  // set continuously: rounding it to 0.1 made the ground jump a notch several times a second during zooms (seen as flicker)
+  const exRaw = lerp(ST.exaggeration, ST.exaggerationClose, clamp((c.z - 8.5) / 4.5, 0, 1)), ex = Math.round(exRaw * 10) / 10;   // ex: for the readout
+  if (map.terrain && Math.abs(map.terrain.exaggeration - exRaw) > 1e-4) { map.terrain.exaggeration = exRaw; }
   map.jumpTo({ center: c.c, zoom: c.z, pitch: c.p, bearing: c.b });
 
   // scene-specific forcing
@@ -1025,6 +1032,7 @@ window.__film = { seek: t => { seek(t); }, go, tiles: () => filmTiles().then(u =
   step: (dt = 0.05) => { render(dt); map.redraw(); },
   tick: (dt = 1 / 30) => { T = clamp(T + dt, 0, TOTAL - 0.001); render(dt); }, // advance the clock by hand (continuity tests)
   sub: (id, tl) => subAt(ST.scenes.find(s => s.id === id), tl), get cues() { return Object.keys(CUES).length; }, // subtitle schedule checks
+  get map() { return map; }, // inspection (frame checks)
   get blending() { return !!blend; }, get scene() { return ST.scenes[cur] && ST.scenes[cur].id; },
   // render frames leading up to t (for headless checks while the tab is in the background)
   shot: async (t, n = 40) => { seek(t - 2); const l = $('#loading'); if (l) l.remove();
