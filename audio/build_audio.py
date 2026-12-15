@@ -134,7 +134,7 @@ if True:
             i = int(t0 * SR); voice[i:i + len(x)] += x[: max(0, N - i)]
             prev_end = t0 + dur
             cid = s["id"] if k == 0 else f"{s['id']}.{k}"
-            cues.append({"id": cid, "start": round(t0, 2), "end": round(t0 + dur, 2), "limit": round(nxt, 2), "fits": fits})
+            cues.append({"id": cid, "start": round(t0, 2), "end": round(t0 + dur, 2), "limit": round(nxt, 2), "fits": fits, "text": txt})
             print(f"{cid:<13} {t0:6.1f}–{t0 + dur:6.1f}s  ({dur:4.1f}s)  {'ok' if fits else f'OVERRUNS next cue/end {nxt:.1f}s'}")
 voice *= 0.9 / max(1e-6, np.abs(voice).max())
 

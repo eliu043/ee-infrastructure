@@ -9,224 +9,256 @@
    "start": 1.6,
    "end": 8.46,
    "limit": 9.7,
-   "fits": true
+   "fits": true,
+   "text": "For a few hours on the last day of January this year, virtually all of Kyiv was submerged in darkness."
   },
   {
    "id": "kyiv.1",
-   "start": 10.0,
+   "start": 10,
    "end": 13.38,
    "limit": 16.2,
-   "fits": true
+   "fits": true,
+   "text": "A week earlier, from orbit, the capital still glowed."
   },
   {
    "id": "kyiv.2",
    "start": 16.5,
    "end": 25.8,
    "limit": 27.6,
-   "fits": true
+   "fits": true,
+   "text": "In midwinter, a blackout is more than darkness. Heat, water and lifts for three million people all run on the same grid."
   },
   {
    "id": "hostage",
    "start": 29.6,
    "end": 38.13,
    "limit": 41.6,
-   "fits": true
+   "fits": true,
+   "text": "Hidden in plain sight is the slow violence of infrastructural warfare as Ukraine’s energy facilities are being held hostage."
   },
   {
    "id": "lifeline",
    "start": 61.6,
    "end": 71.37,
    "limit": 71.7,
-   "fits": true
+   "fits": true,
+   "text": "During peace time, the Zaporizhzhia Nuclear Power Plant was Ukraine's energy lifeline, lighting cities and warming homes through residual heat."
   },
   {
    "id": "lifeline.1",
-   "start": 72.0,
+   "start": 72,
    "end": 85.13,
    "limit": 85.6,
-   "fits": true
+   "fits": true,
+   "text": "Six reactors, six gigawatts, comprising roughly a fifth of the country’s electricity. All of which was carried away on seven-hundred-fifty and three-hundred-thirty kilovolt lines."
   },
   {
    "id": "occupation",
    "start": 91.6,
    "end": 101.27,
    "limit": 101.5,
-   "fits": true
+   "fits": true,
+   "text": "After the 2022 Russian occupation of the left bank of the Dnipro River, ZNPP became an instrument of coercion."
   },
   {
    "id": "occupation.1",
    "start": 101.8,
-   "end": 112.0,
+   "end": 112,
    "limit": 112.6,
-   "fits": true
+   "fits": true,
+   "text": "The river became the new front line. Across it, Nikopol and Marhanets remained under Ukrainian control, within sight of the reactors."
   },
   {
    "id": "draw",
    "start": 118.6,
    "end": 128.04,
    "limit": 128.5,
-   "fits": true
+   "fits": true,
+   "text": "Though ZNPP has ceased to generate electricity, it cannot simply be switched off, continuing to draw on energy, water and labor."
   },
   {
    "id": "draw.1",
    "start": 128.8,
    "end": 134.83,
    "limit": 136.6,
-   "fits": true
+   "fits": true,
+   "text": "Although the six reactors have been shut down, the need for cooling at every hour of the day remains."
   },
   {
    "id": "water",
    "start": 142.6,
    "end": 159.83,
    "limit": 160.2,
-   "fits": true
+   "fits": true,
+   "text": "Following the 2023 draining of Kakhovka Reservoir that once replenished the cooling pond, ZNPP has come to rely on newly drilled wells, as the remaining water in the nearby Zaporizhzhia Thermal Power Plant’s canals ran down."
   },
   {
    "id": "water.1",
    "start": 160.5,
    "end": 166.69,
    "limit": 166.9,
-   "fits": true
+   "fits": true,
+   "text": "Beyond its old shores, the land is drying, the irrigated fields of the south bank most of all."
   },
   {
    "id": "water.2",
    "start": 167.2,
    "end": 172.36,
    "limit": 174.7,
-   "fits": true
+   "fits": true,
+   "text": "And the cooling pond itself has shrunk by about a third since 2023."
   },
   {
    "id": "water.3",
-   "start": 175.0,
+   "start": 175,
    "end": 180.34,
    "limit": 186.7,
-   "fits": true
+   "fits": true,
+   "text": "Eleven wells now stand between six reactors and the heat they still produce."
   },
   {
    "id": "water.4",
-   "start": 187.0,
+   "start": 187,
    "end": 194.25,
    "limit": 196.6,
-   "fits": true
+   "fits": true,
+   "text": "In 2025, a dam was built across the intake channel, holding what water remains in a smaller pond."
   },
   {
    "id": "notyet",
    "start": 202.6,
    "end": 208.37,
    "limit": 211.6,
-   "fits": true
+   "fits": true,
+   "text": "Eventually, Russia wants to connect ZNPP to its own grid, but not so soon."
   },
   {
    "id": "repair",
    "start": 217.6,
    "end": 230.02,
    "limit": 230.7,
-   "fits": true
+   "fits": true,
+   "text": "In the meantime, shelling of the plant’s facilities and power lines saw Ukrainian and Russian workers rushing to repair them, exerting pressure on local road networks and labor force."
   },
   {
    "id": "repair.1",
-   "start": 231.0,
+   "start": 231,
    "end": 237.31,
    "limit": 238.5,
-   "fits": true
+   "fits": true,
+   "text": "Repairs now need local ceasefires, brokered by the IAEA, to enable crews to carry them out."
   },
   {
    "id": "repair.2",
    "start": 238.8,
    "end": 249.57,
-   "limit": 252.0,
-   "fits": true
+   "limit": 252,
+   "fits": true,
+   "text": "In September 2025, damage about one and a half kilometres from the plant cut its last remaining power line, forcing it to run on diesel for a month."
   },
   {
    "id": "repair.3",
    "start": 252.3,
    "end": 262.71,
    "limit": 263.9,
-   "fits": true
+   "fits": true,
+   "text": "The line crossing the river inevitably crosses the front. Crews have repaired it on pylons a hundred metres above the drained reservoir."
   },
   {
    "id": "repair.4",
    "start": 264.2,
    "end": 274.78,
    "limit": 275.6,
-   "fits": true
+   "fits": true,
+   "text": "On the north bank, Ukrainian crews work in the Nikopol area. By August 2026, the plant had lost off-site power twenty-six times."
   },
   {
    "id": "dependency",
    "start": 281.6,
    "end": 293.74,
    "limit": 294.7,
-   "fits": true
+   "fits": true,
+   "text": "Energy sovereignty becomes dependency – what was once a source of light and heat for Ukrainians now draws on electricity from the grid to keep its reactors cool."
   },
   {
    "id": "dependency.1",
-   "start": 295.0,
+   "start": 295,
    "end": 302.2,
    "limit": 307.6,
-   "fits": true
+   "fits": true,
+   "text": "The plant that once sent power out across Ukraine now draws it in, through the same lines that are shelled and repaired."
   },
   {
    "id": "supply",
    "start": 313.6,
    "end": 331.92,
    "limit": 334.2,
-   "fits": true
+   "fits": true,
+   "text": "During the heaviest attacks between 2022 and 2024, ZNPP sank into a state of complete blackout eight times, losing all off-site power and being forced to rely on 20 reserve diesel generators, whose fuel arrives by road, through a war zone."
   },
   {
    "id": "supply.1",
    "start": 334.5,
    "end": 344.99,
    "limit": 347.6,
-   "fits": true
+   "fits": true,
+   "text": "Forty-five deadly events have been recorded within two kilometres of the route. Its final thirty kilometres run within twenty of the front."
   },
   {
    "id": "frontier",
    "start": 353.6,
    "end": 366.62,
    "limit": 368.2,
-   "fits": true
+   "fits": true,
+   "text": "Furthermore, trenches are carved into the soil surrounding ZNPP, and fighting positions turn the landscape into a military frontier, from which Ukrainian towns across the river are shelled."
   },
   {
    "id": "frontier.1",
    "start": 368.5,
    "end": 375.38,
    "limit": 375.7,
-   "fits": true
+   "fits": true,
+   "text": "Across the drained reservoir, Nikopol has recorded more deadly strikes than any other town near the plant."
   },
   {
    "id": "frontier.2",
-   "start": 376.0,
+   "start": 376,
    "end": 378.57,
    "limit": 381.6,
-   "fits": true
+   "fits": true,
+   "text": "Marhanets, too, lies within range."
   },
   {
    "id": "winter",
    "start": 387.6,
    "end": 400.97,
    "limit": 406.6,
-   "fits": true
+   "fits": true,
+   "text": "As winter approaches, more cities across Ukraine are bracing for long dark months while ZNPP remains suspended between occupation, disrepair, and the threat of nuclear catastrophe."
   },
   {
    "id": "end",
    "start": 408.6,
    "end": 422.76,
    "limit": 423.3,
-   "fits": true
+   "fits": true,
+   "text": "International humanitarian law sets dams and nuclear power stations apart as works containing dangerous forces. They must not be attacked, and military positions should not be placed near them."
   },
   {
    "id": "end.1",
    "start": 423.6,
    "end": 429.26,
-   "limit": 430.0,
-   "fits": true
+   "limit": 430,
+   "fits": true,
+   "text": "Here, the dam has been destroyed and the power plant has been occupied by Russian forces."
   },
   {
    "id": "end.2",
    "start": 430.3,
    "end": 451.25,
    "limit": 452.6,
-   "fits": true
+   "fits": true,
+   "text": "Power lines, roads, reservoirs and canals once carried everyday life. At Zaporizhzhia, each has been turned into an instrument of power: cut, drained, fortified, held hostage. This slow violence is a demonstration of the power of infrastructure written into the land itself."
   }
  ]
 }

@@ -529,6 +529,59 @@ function slideHTML(sc, dir) {
 }
 // the narration line being spoken at scene time tl (captions follow the soundtrack's cue times)
 const voAt = (sc, tl) => { let x = sc.vo || ''; (sc.more || []).forEach(([t, s]) => { if (tl >= t) x = s; }); return x; };
+
+/* ---------- subtitles: each narration line split into short two-line chunks, paced as the words were spoken ----------
+   A chunk stays up for its share of the line's spoken time (from audio/cues.json, the old voice-over's real timing),
+   or, for a line that was rewritten or moved, for its share of the time at the voice's average 136 wpm. */
+const SUB_MAX = 84; // characters per chunk: about two lines at 40 px
+const WPM = 136;
+const WEAK = /^(the|a|an|of|to|in|into|on|at|by|for|and|or|but|from|with|its|their|as|that|is|was)$/i;
+let CUES = {};
+fetch('audio/cues.json').then(r => r.ok ? r.json() : null).then(j => { if (j) j.cues.forEach(c => { if (c.text) CUES[c.text] = c; }); }).catch(() => {}); // by wording: lines move between scenes
+function chunkLine(text) {
+  const words = s => s.split(/\s+/).filter(Boolean);
+  // sentences, then clauses, then (if a clause is still too long) even runs of words
+  const pieces = [];
+  (text.match(/[^.!?]+[.!?]+["”’)]*\s*|[^.!?]+$/g) || [text]).forEach(sen => {
+    sen = sen.trim(); if (!sen) return;
+    if (sen.length <= SUB_MAX) { pieces.push(sen); return; }
+    (sen.match(/[^,;:—–]+[,;:—–]*\s*/g) || [sen]).forEach(cl => {
+      cl = cl.trim(); if (!cl) return;
+      if (cl.length <= SUB_MAX) { pieces.push(cl); return; }
+      const w = words(cl), n = Math.ceil(cl.length / SUB_MAX), per = Math.ceil(w.length / n);
+      for (let i = 0; i < w.length;) { // never end a chunk on 'the', 'of', 'a'…
+        let j = Math.min(w.length, i + per); while (j < w.length && j - i > 2 && WEAK.test(w[j - 1])) j--;
+        pieces.push(w.slice(i, j).join(' ')); i = j;
+      }
+    });
+  });
+  // join neighbouring short pieces back together while they still fit
+  const out = [];
+  pieces.forEach(p => { const last = out[out.length - 1]; if (last && last.length + 1 + p.length <= SUB_MAX && !/[.!?:]["”’)]*$/.test(last)) out[out.length - 1] = last + ' ' + p; else out.push(p); });
+  // a lone word or two looks stranded: fold it into the chunk before
+  for (let i = out.length - 1; i > 0; i--) if (words(out[i]).length <= 3 && out[i - 1].length + out[i].length < SUB_MAX * 1.25) { out[i - 1] += ' ' + out[i]; out.splice(i, 1); }
+  if (out.length > 1 && words(out[0]).length <= 2) { out[1] = out[0] + ' ' + out[1]; out.shift(); }
+  return out;
+}
+const chunkCache = new Map();
+const chunksOf = t => { if (!chunkCache.has(t)) chunkCache.set(t, chunkLine(t)); return chunkCache.get(t); };
+function subAt(sc, tl) {
+  if (!sc.vo) return '';
+  const lines = [[sc.chapter && ST.chapterCards ? 5.6 : 1.6, sc.vo], ...(sc.more || [])];
+  let k = 0; lines.forEach(([t], i) => { if (tl >= t) k = i; });
+  const [t0, text] = lines[k], ch = chunksOf(text);
+  if (ch.length === 1) return ch[0];
+  const nw = text.split(/\s+/).length, est = nw / WPM * 60;
+  const cue = CUES[text]; // the recorded duration, where this exact wording was voiced
+  const start = sc.start + t0;
+  let dur = cue ? cue.end - cue.start : est;
+  const room = (k + 1 < lines.length ? lines[k + 1][0] - 0.3 : (sc.capUntil || sc.dur) - 0.4) + sc.start - start;
+  dur = Math.min(dur, Math.max(1, room));
+  const u = (sc.start + tl - start) / dur, total = ch.reduce((a, c) => a + c.length, 0);
+  let acc = 0;
+  for (const c of ch) { acc += c.length; if (u < acc / total) return c; }
+  return ch[ch.length - 1];
+}
 function renderPanel(sc, dir) {
   const pb = $('#pbody'); pb.innerHTML = slideHTML(sc, dir); pb.scrollTop = 0;
   setAttrib(sc);
@@ -759,7 +812,7 @@ function render(dt) {
 
   updateCallouts(tl);
   // record-mode overlays (hidden by CSS otherwise)
-  const chapterCard = sc.chapter && tl > 0.6 && tl < 5.2;
+  const chapterCard = ST.chapterCards && sc.chapter && tl > 0.6 && tl < 5.2; // off for the studio cut: no on-screen text but subtitles, legend and labels
   $('#card').classList.toggle('on', !!chapterCard);
   const tc = sc.titleCard === true ? { t0: 3, t1: 21 } : sc.titleCard;
   const tOn = (tc && tl > tc.t0 && tl < tc.t1) || (sc.endCard && tl > (sc.capUntil || 13));
@@ -768,7 +821,7 @@ function render(dt) {
   $('#title').classList.toggle('on', !!tOn);
   $('#title .st').textContent = sc.endCard ? 'Slow violence · energy · water · territory' : 'The militarization of energy infrastructure · Zaporizhzhia NPP';
   document.body.classList.toggle('tl', L.timeline.cur > 0.5);
-  const capTxt = voAt(sc, tl); if ($('#cap').textContent !== capTxt) $('#cap').textContent = capTxt;
+  const capTxt = subAt(sc, tl); if ($('#cap').textContent !== capTxt) $('#cap').textContent = capTxt;
   $('#cap').classList.toggle('on', capOn && !!sc.vo && tl > 1.5 && tl < (sc.capUntil || sc.dur - 0.4) && !chapterCard);
   if (isRec()) $('#readout').innerHTML = `${c.c[1].toFixed(4)}°N  ${c.c[0].toFixed(4)}°E<br>ALT Z${c.z.toFixed(1)} · TILT ${c.p.toFixed(0)}° · HDG ${(((c.b % 360) + 360) % 360).toFixed(0).padStart(3, '0')}°<br>TERRAIN ×${ex} VERTICAL`;
   $('#scrub .fill').style.width = (clamp(tl / sc.dur, 0, 1) * 100) + '%';
@@ -801,7 +854,9 @@ const ICON = {
   mute: '<svg viewBox="0 0 12 12"><path class="f" d="M1.5 4.5h2l3-2.5v8l-3-2.5h-2z"/><path d="M8 4.3l3 3.4M11 4.3l-3 3.4"/></svg>',
 };
 /* soundtrack: narration + drone, kept in step with the film clock */
-const snd = $('#snd'); let soundOn = !qs.has('mute');
+// the essay is silent (subtitles only); ?sound brings the old voice-over back
+const SOUND = qs.has('sound');
+const snd = $('#snd'); let soundOn = SOUND;
 // load it into memory so it can seek on any server (python's http.server has no byte ranges)
 // (started a couple of seconds after the map loads, at low priority, so the first slide's tiles go first)
 const loadSound = () => fetch(snd.getAttribute('src'), { priority: 'low' }).then(r => r.ok ? r.blob() : Promise.reject()).then(b => { const t = snd.currentTime; snd.src = URL.createObjectURL(b); snd.addEventListener('loadedmetadata', () => { try { snd.currentTime = T || t; } catch (e) {} if (playing && soundOn && !intro) snd.play().catch(soundBlocked); }, { once: true }); }).catch(() => {});
@@ -863,7 +918,7 @@ addEventListener('keydown', e => {
     case 'Home': go(FIRST); break;
     case 'End': go(N - 1); break;
     case 'Escape': toggleMenu(false); break;
-    case 'm': case 'M': setSound(!soundOn); break;
+    case 'm': case 'M': if (SOUND) setSound(!soundOn); break;
     case 'l': case 'L': toggleMenu(); break;
     case 'a': case 'A': setAuto(!auto); break;
     case 'c': case 'C': capOn = !capOn; break;
@@ -887,13 +942,15 @@ map.on('load', () => {
   const deep = hi >= FIRST || qs.has('t') || qs.has('scene');
   if (!deep && !isRec()) startIntro(); else document.body.classList.remove('intro');
   setSound(soundOn);
-  setTimeout(loadSound, 2500);
+  $('#bSnd').hidden = !SOUND;
+  if (SOUND) setTimeout(loadSound, 2500);
   requestAnimationFrame(loop);
 });
 // test hook: render a given time without playing
 window.__film = { seek: t => { seek(t); }, go, get prefetch() { return { queued: PF.queue.length, active: PF.active, fetched: PF.fetched, buildMs: Math.round(PF.ms) }; }, get T() { return T; }, TOTAL, play: () => setPlay(true), get intro() { return intro; },
   step: (dt = 0.05) => { render(dt); map.redraw(); },
   tick: (dt = 1 / 30) => { T = clamp(T + dt, 0, TOTAL - 0.001); render(dt); }, // advance the clock by hand (continuity tests)
+  sub: (id, tl) => subAt(ST.scenes.find(s => s.id === id), tl), get cues() { return Object.keys(CUES).length; }, // subtitle schedule checks
   get blending() { return !!blend; }, get scene() { return ST.scenes[cur] && ST.scenes[cur].id; },
   // render frames leading up to t (for headless checks while the tab is in the background)
   shot: async (t, n = 40) => { seek(t - 2); const l = $('#loading'); if (l) l.remove();

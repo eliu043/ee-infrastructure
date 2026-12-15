@@ -11,6 +11,10 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
 <style>
+/* Center for Spatial Technologies type (Video Essay - LAYOUT/FONT) */
+@font-face{font-family:"CST";src:url(fonts/CST-Regular.woff2) format("woff2");font-weight:400;font-style:normal;font-display:block}
+@font-face{font-family:"CST";src:url(fonts/CST-Medium.woff2) format("woff2");font-weight:500;font-style:normal;font-display:block}
+@font-face{font-family:"CST";src:url(fonts/CST-Italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:block}
 :root{
   --ink:#eef1ee; --ink2:#c9d0cc; --dim:#9aa5a0; --faint:#6b7571; --bg:#07090a;
   --k750:#ff4d3a; --k330:#ffb648; --k150:#e7d27c; --water:#5cc8ff; --hit:#ff2d55; --ok:#9dfcc4;
@@ -163,9 +167,12 @@ body.rec #card,body.rec #cap,body.rec #readout{display:block}
 body.rec #title{display:flex}
 body.rec #loss{left:50%;max-width:none}
 body.rec #attrib{display:none}
-#cap{left:50%;bottom:60px;transform:translateX(-50%);width:min(980px,76vw);text-align:center;font:400 25px/1.38 var(--sans);text-shadow:0 1px 14px #000,0 0 3px #000;opacity:0}
+/* subtitles, per the studio layout: CST Regular 40 px, fill #FFDE00, 1 px black stroke (sizes are for a 1080 px tall frame, and scale with it) */
+#cap{--u:calc(100vh / 1080);left:50%;bottom:calc(46 * var(--u));transform:translateX(-50%);width:calc(1180 * var(--u));max-width:92vw;text-align:center;text-wrap:balance;
+  font:400 calc(40 * var(--u))/1.25 "CST",var(--sans);color:#FFDE00;-webkit-text-stroke:max(1px,calc(1 * var(--u))) #000;opacity:0;transition:none}
 #cap.on{opacity:1}
 body.tl #cap{bottom:190px}
+#bSnd[hidden]{display:none}
 #card{left:44px;top:50%;transform:translateY(-50%);opacity:0}
 #card.on{opacity:1}
 #card .n{font:500 15px var(--mono);letter-spacing:.3em;color:var(--k750)}
