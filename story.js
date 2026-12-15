@@ -12,7 +12,7 @@
    fadeOut: [t0, t1] fades the whole frame to black (record mode; the last scene, for the loop).
    titleCard: true or {t0, t1}; capUntil: hide the caption after this many seconds.
    sources: full citation for the scene · credit: the short version shown bottom-left while the slide is on.
-   Total runtime = sum of durations (currently 5:16). tools/retime.py cuts time out of a scene. Keep each scene's first camera keyframe equal
+   Total runtime = sum of durations (currently 4:59). tools/retime.py cuts time out of a scene. Keep each scene's first camera keyframe equal
    to the previous scene's last one, or the cut will jump. Bearings turn the short way round. */
 
 const P = {
@@ -44,6 +44,9 @@ const at = (t, k, e) => ({ t, ...k, e });
 
 window.STORY = {
   title: 'Infrastructure: Instruments of Power', // text after ':' becomes the second line of the opening title
+  // each chapter's narrative thread, coloured on its labels and the legend: energy (the power lines' red), water (the
+  // cooling water's cyan), territory (the occupied side's red; the Ukrainian side is blue), supply (the diesel route's yellow)
+  themes: { energy: '#ff4d3a', water: '#5cc8ff', territory: '#ff2d55', supply: '#ffd166' },
   chapterCards: false,       // the numbered chapter cards (record mode); off for the studio cut, which keeps only subtitles, legend and labels
   exaggeration: 6,            // vertical exaggeration in wide shots (shown on screen)
   exaggerationClose: 1,       // …easing to true scale in close-ups (zoom ≥ 13); above 1 the elevation data warps buildings and riverbanks
@@ -53,7 +56,7 @@ window.STORY = {
   scenes: [
   /* COLD OPEN · KYIV ────────────────────────────── */
   {
-    id: 'kyiv', chapter: '', name: 'Kyiv', dur: 25.8,
+    id: 'kyiv', chapter: '', name: 'Kyiv', dur: 24.8,
     vo: 'For a few hours on the last day of January this year, virtually all of Kyiv was submerged in darkness.',
     more: [[10, "A week earlier, from orbit, the capital still glowed."], [14.3, "In midwinter, a blackout is more than darkness. Heat, water and lifts for three million people all run on the same grid."]],
     layers: { dnb20260124: 1 },
@@ -65,59 +68,59 @@ window.STORY = {
     ],
     callouts: [
       { t: 3.5, d: 8.5, ll: P.kyiv, title: 'Kyiv', sub: 'Night satellite pass · 24 January 2026', h: 90 },
-      { t: 13.8, d: 11.5, ll: P.kyiv, title: 'Kyiv · 31 January 2026', sub: 'Blackout for a few hours', h: 90 },
+      { t: 13.8, d: 10.7, ll: P.kyiv, title: 'Kyiv · 31 January 2026', sub: 'Blackout for a few hours', h: 90 },
     ],
     sources: 'VIIRS Day/Night Band, NOAA-20 (NASA GIBS), 24 Jan 2026, ~01:30 local. The fade to dark is an illustration: the 31 Jan pass is moonlit snow and cannot show the outage',
     credit: 'Night pass: VIIRS NOAA-20, 24 Jan 2026 · darkening is illustrative',   // short line for the bottom-left credits
   },
   /* HOSTAGE · FLIGHT TO ZNPP + TITLE ────────────── */
   {
-    id: 'hostage', chapter: '', name: 'Infrastructure: Instruments of Power', dur: 16,
+    id: 'hostage', chapter: '', name: 'Infrastructure: Instruments of Power', dur: 12.5,
     vo: 'Hidden in plain sight is the slow violence of infrastructural warfare as Ukraine’s energy facilities are being held hostage.',
     layers: { lights: 0.85, s2021: 0.2, hillshade: 0.2, plant: 1, beacon: 1 },
     stamps: [[0, 'KYIV → ZAPORIZHZHIA NPP · 440 KM']],
     cam: [
       at(0, C.kyivEnd),
-      { t: 11.5, c: [32.8, 49.0], z: 6.4, p: 40, b: 70, e: 'io' },
-      at(16, C.hostageEnd, 'io'),
+      { t: 11, c: [32.8, 49.0], z: 6.4, p: 40, b: 70, e: 'io' },
+      at(12.5, C.hostageEnd, 'io'),
     ],
     callouts: [
-      { t: 6, d: 5.5, ll: P.znpp, title: 'Zaporizhzhia NPP', sub: 'Occupied since March 2022', h: 70 },
+      { t: 6, d: 5, ll: P.znpp, title: 'Zaporizhzhia NPP', sub: 'Occupied since March 2022', h: 70 },
     ],
     sources: 'Night lights: NASA Black Marble (2016, pre-war baseline)',
     credit: 'Night lights: NASA Black Marble 2016',   // short line for the bottom-left credits
   },
   /* LAW · WORKS CONTAINING DANGEROUS FORCES ───── */
   {
-    id: 'law', chapter: '', name: 'Works containing dangerous forces', dur: 33.5,
+    id: 'law', chapter: '', name: 'Works containing dangerous forces', dur: 32,
     stamp: 'AP I · ART. 56',
     vo: 'International humanitarian law sets dams and nuclear power stations apart as works containing dangerous forces. They must not be attacked, and military positions should not be placed near them.',
-    more: [[17, 'Power lines, roads, reservoirs and canals once carried everyday life.'],
-           [22.5, 'At Zaporizhzhia Nuclear Power Plant (ZNPP), each has been turned into an instrument of power: cut, drained, fortified, held hostage.']],
+    more: [[15.5, 'Power lines, roads, reservoirs and canals once carried everyday life.'],
+           [21, 'At Zaporizhzhia Nuclear Power Plant (ZNPP), each has been turned into an instrument of power: cut, drained, fortified, held hostage.']],
     layers: { s2024: 0.9, hillshade: 0.35, plant: 1, grid: 0.8, gridflow: 0.6, roads: 0.7, routes: 0.8, rail: 0.6,
       reservoir: 0.5, water: 1, fort: 1, frontline: 0.7 },
     routeKinds: ['diesel', 'crew-ua', 'crew-ru'],
     cam: [
       at(0, C.hostageEnd),
       { t: 9, c: [33.98, 47.18], z: 8.1, p: 48, b: 15, e: 'io' },      // dam and plant in one view
-      { t: 18, c: [34.1, 47.25], z: 8.4, p: 52, b: 35, e: 'lin' },
-      { t: 27, c: [34.55, 47.52], z: 10.2, p: 60, b: 330, e: 'io' },   // down to the plant
-      at(33.5, C.lawEnd, 'io'),
+      { t: 16.5, c: [34.1, 47.25], z: 8.4, p: 52, b: 35, e: 'lin' },
+      { t: 25.5, c: [34.55, 47.52], z: 10.2, p: 60, b: 330, e: 'io' },   // down to the plant
+      at(32, C.lawEnd, 'io'),
     ],
     callouts: [
-      { t: 4, d: 14, ll: [33.37, 46.778], title: 'Kakhovka dam', sub: 'Destroyed 6 June 2023 · AP I Art. 56', h: 90, side: 'l' },
-      { t: 5, d: 13, ll: P.znpp, title: 'Zaporizhzhia NPP', sub: 'Occupied since March 2022 · AP I Art. 56(5)', h: 110, side: 'r' },
-      { t: 28.5, d: 4.5, ll: P.crossing, title: 'Cut', sub: 'Power lines', h: 70, side: 'r' },
-      { t: 29.5, d: 3.5, ll: [34.33, 47.45], title: 'Drained', sub: 'Kakhovka reservoir', h: 60, side: 'l' },
-      { t: 30.5, d: 2.5, ll: [34.5258, 47.5186], title: 'Fortified', sub: 'Trenches and positions', h: 110, side: 'l' },
-      { t: 31.5, d: 2, ll: P.znpp, title: 'Held hostage', sub: 'Zaporizhzhia NPP', h: 230 },   // above 'Cut' (labels are 18 px, per the studio layout)
+      { t: 4, d: 12.5, ll: [33.37, 46.778], title: 'Kakhovka dam', sub: 'Destroyed 6 June 2023 · AP I Art. 56', h: 90, side: 'l' },
+      { t: 5, d: 11.5, ll: P.znpp, title: 'Zaporizhzhia NPP', sub: 'Occupied since March 2022 · AP I Art. 56(5)', h: 110, side: 'r' },
+      { t: 27, d: 4.5, ll: P.crossing, title: 'Cut', sub: 'Power lines', h: 70, side: 'r' },
+      { t: 28, d: 3.5, ll: [34.33, 47.45], title: 'Drained', sub: 'Kakhovka reservoir', h: 60, side: 'l' },
+      { t: 29, d: 2.5, ll: [34.5258, 47.5186], title: 'Fortified', sub: 'Trenches and positions', h: 110, side: 'l' },
+      { t: 30, d: 2, ll: P.znpp, title: 'Held hostage', sub: 'Zaporizhzhia NPP', h: 230 },   // above 'Cut' (labels are 18 px, per the studio layout)
     ],
     sources: 'Additional Protocol I to the Geneva Conventions (1977), Art. 56 · Imagery: Sentinel-2 cloudless 2024, EOX · Lines, roads, rail: OpenStreetMap',
     credit: 'AP I Art. 56 · Sentinel-2 2024, EOX · OpenStreetMap',   // short line for the bottom-left credits
   },
   /* 01 ─────────────────────────────────────────── */
   {
-    id: 'lifeline', chapter: '01', name: 'Lifeline', dur: 21,
+    id: 'lifeline', theme: 'energy', chapter: '01', name: 'Lifeline', dur: 19,
     stamp: 'PEACETIME · 1984–2022',
     vo: "During peace time, the ZNPP was Ukraine's energy lifeline: Six reactors, six gigawatts, comprising roughly a fifth of the country’s electricity.",
     more: [[12.5, "All of which was carried away on seven-hundred-fifty and three-hundred-thirty kilovolt lines."]],
@@ -127,20 +130,20 @@ window.STORY = {
       at(0, C.lawEnd),
       { t: 5, c: [34.62, 47.53], z: 11.2, p: 62, b: 20, e: 'io' },
       { t: 16, c: P.znpp, z: 13.6, p: 68, b: 95, e: 'io' },
-      at(21, C.lifelineEnd, 'io'),
+      at(19, C.lifelineEnd, 'io'),
     ],
     callouts: [
-      { t: 4, d: 16, ll: P.znpp, title: 'Zaporizhzhia NPP', sub: '6 × VVER-1000 reactors · ~6 GW · largest in Europe', h: 120 },
-      { t: 8, d: 12, ll: P.enerhodar, title: 'Enerhodar', sub: 'District heat from the plant', h: 80, side: 'r' },
-      { t: 12, d: 8, ll: P.tpp, title: 'Zaporizhzhia thermal plant', sub: '330 kV switchyard', h: 50, side: 'l' },
-      { t: 16, d: 4, ll: [34.58, 47.535], title: '750 kV / 330 kV export lines', sub: 'Roughly a fifth of national generation', h: 60, side: 'r' },   // right: at 18 px it ran off the left edge
+      { t: 4, d: 14.5, ll: P.znpp, title: 'Zaporizhzhia NPP', sub: '6 × VVER-1000 reactors · ~6 GW · largest in Europe', h: 120 },
+      { t: 8, d: 10.5, ll: P.enerhodar, title: 'Enerhodar', sub: 'District heat from the plant', h: 80, side: 'r' },
+      { t: 12, d: 6.5, ll: P.tpp, title: 'Zaporizhzhia thermal plant', sub: '330 kV switchyard', h: 50, side: 'l' },
+      { t: 16, d: 2.5, ll: [34.58, 47.535], title: '750 kV / 330 kV export lines', sub: 'Roughly a fifth of national generation', h: 60, side: 'r' },   // right: at 18 px it ran off the left edge
     ],
     sources: 'Lines: OpenStreetMap (power=line, ≥150 kV) · Imagery: Sentinel-2 cloudless 2021, EOX',
     credit: 'Lines: OpenStreetMap',   // short line for the bottom-left credits
   },
   /* 02 ─────────────────────────────────────────── */
   {
-    id: 'occupation', chapter: '02', name: 'Occupation', dur: 23,
+    id: 'occupation', theme: 'territory', chapter: '02', name: 'Occupation', dur: 23,
     stamp: '04 · 03 · 2022',
     vo: "After the 2022 Russian occupation of the left bank of the Dnipro River, ZNPP became an instrument of coercion.",
     more: [[11.8, "The river became the new front line. Across it, Nikopol and Marhanets remained under Ukrainian control, within sight of the reactors."]],
@@ -165,7 +168,7 @@ window.STORY = {
   },
   /* 03 ─────────────────────────────────────────── */
   {
-    id: 'draw', chapter: '03', name: 'It cannot be switched off', dur: 26,
+    id: 'draw', theme: 'water', chapter: '03', name: 'It cannot be switched off', dur: 26,
     stamp: 'COLD SHUTDOWN · SINCE SEPT 2022',
     vo: 'Though ZNPP has ceased to generate electricity, it cannot simply be switched off, continuing to draw on energy and water on an increasingly militarized landscape until Russia eventually connects it to their national grid.',
     more: [[18.2, "Although the six reactors have been shut down, the need for cooling at every hour of the day remains."]],
@@ -183,44 +186,44 @@ window.STORY = {
   },
   /* 04 ─────────────────────────────────────────── */
   {
-    id: 'water', chapter: '04', name: 'Water', dur: 51,
+    id: 'water', theme: 'water', chapter: '04', name: 'Water', dur: 48.3,
     stamp: '2021',
     vo: "Following the 2023 draining of Kakhovka Reservoir that once replenished the cooling pond, ZNPP has come to rely on newly drilled wells, as the remaining water in the nearby Zaporizhzhia Thermal Power Plant’s canals ran down.",
-    more: [[19.5, "Beyond its old shores, the land is drying, the irrigated fields of the south bank most of all."], [26.2, "And the cooling pond itself has shrunk by about a third since 2023."], [34, "Eleven wells now stand between six reactors and the heat they still produce."], [41, "In 2025, a dam was built across the intake channel, holding what water remains in a smaller pond."]],
+    more: [[18.1, "Beyond its old shores, the land is drying, the irrigated fields of the south bank most of all."], [24.8, "And the cooling pond itself has shrunk by about a third since 2023."], [32.6, "Eleven wells now stand between six reactors and the heat they still produce."], [39.6, "In 2025, a dam was built across the intake channel, holding what water remains in a smaller pond."]],
     layers: { s2021: 1, hillshade: 0.35, plant: 0.6, water: 1, wells: 0, plantModel: 1 },
-    imagerySeq: [[0, 's2021'], [8, 's2023'], [23, 's2024'], [31, 'esri'], [40.5, 's2025']],
-    overlaySeq: [[0, null], [11.5, 'ndvi-2021'], [15.5, 'ndvi-2025'], [19.5, 'ndmi-change'], [24, null]],
-    stamps: [[0, '2021 · RESERVOIR FULL'], [7.5, 'JUNE 2023 · DAM DESTROYED'], [11.5, 'VEGETATION · 2021'], [15.5, 'VEGETATION · 2025'], [19.5, 'DRYING · 2024–26 vs 2019–22'],
-             [23.5, '2024 · COOLING POND'], [31, 'SPRAY PONDS · WELLS SINCE AUG 2023'], [40.5, '2025 · POND AND CANALS']],
-    chart: { series: 'pond', t0: 24, t1: 31, draw: 4, title: 'COOLING POND + CHANNELS · WATER AREA', note: 'Sentinel-2 monthly (GEE), pond + channels within 250 m, MNDWI > 0' },
-    wellsOn: [31, 40.5],
+    imagerySeq: [[0, 's2021'], [8, 's2023'], [21.6, 's2024'], [29.6, 'esri'], [39.1, 's2025']],
+    overlaySeq: [[0, null], [11.5, 'ndvi-2021'], [15.5, 'ndvi-2025'], [18.1, 'ndmi-change'], [22.6, null]],
+    stamps: [[0, '2021 · RESERVOIR FULL'], [7.5, 'JUNE 2023 · DAM DESTROYED'], [11.5, 'VEGETATION · 2021'], [15.5, 'VEGETATION · 2025'], [18.1, 'DRYING · 2024–26 vs 2019–22'],
+             [22.1, '2024 · COOLING POND'], [29.6, 'SPRAY PONDS · WELLS SINCE AUG 2023'], [39.1, '2025 · POND AND CANALS']],
+    chart: { series: 'pond', t0: 22.6, t1: 29.6, draw: 4, title: 'COOLING POND + CHANNELS · WATER AREA', note: 'Sentinel-2 monthly (GEE), pond + channels within 250 m, MNDWI > 0' },
+    wellsOn: [29.6, 39.1],
     cam: [
       at(0, C.drawEnd),
       { t: 3, c: [34.25, 47.42], z: 9.6, p: 56, b: 290, e: 'io' },
       { t: 10, c: [34.3, 47.27], z: 8.35, p: 38, b: 350, e: 'io' },
-      { t: 23, c: [34.33, 47.29], z: 8.45, p: 42, b: 362, e: 'lin' },
-      { t: 30, c: [34.565, 47.51], z: 12.9, p: 58, b: 200, e: 'io' },
-      { t: 33, c: [34.5916, 47.5102], z: 15.4, p: 55, b: 200, e: 'io' },
-      { t: 40.5, c: [34.5916, 47.5102], z: 15.6, p: 58, b: 235, e: 'lin' },
-      at(51, C.waterEnd, 'io'),
+      { t: 21.6, c: [34.33, 47.29], z: 8.45, p: 42, b: 362, e: 'lin' },
+      { t: 28.6, c: [34.565, 47.51], z: 12.9, p: 58, b: 200, e: 'io' },
+      { t: 31.6, c: [34.5916, 47.5102], z: 15.4, p: 55, b: 200, e: 'io' },
+      { t: 39.1, c: [34.5916, 47.5102], z: 15.6, p: 58, b: 235, e: 'lin' },
+      at(48.3, C.waterEnd, 'io'),
     ],
     callouts: [
       { t: 1.6, d: 5.4, ll: P.pond, title: 'Cooling pond', sub: 'Topped up from the Kakhovka reservoir', h: 90, side: 'l' },
       { t: 5, d: 6, ll: [33.95, 47.25], title: 'Kakhovka reservoir', sub: '~2,040 km² of water each summer, 2019–22', h: 70 },
-      { t: 16, d: 7, ll: [33.95, 47.25], title: 'The bed turns green', sub: 'Water 2,040 → 120 km²; 1,360 km² vegetated by summer 2025', h: 70 },
-      { t: 20, d: 4, ll: [34.45, 47.05], title: 'The land dries', sub: 'Moisture index down 0.10–0.12 on both banks · irrigated fields most', h: 60, side: 'r' },
-      { t: 24, d: 6, ll: P.pond, title: 'Cooling pond', sub: 'No longer refilled · ~1 cm a day lost (Aug 2023)', h: 120, side: 'r' },
-      { t: 32.5, d: 6, ll: [34.5916, 47.5102], title: '11 groundwater wells · ~250 m³/h', sub: 'Feed the spray ponds that cool the six shut-down reactors (IAEA, Nov 2023)', h: 150 },
-      { t: 38.5, d: 2, ll: [34.5965, 47.5075], title: 'Reported around the spray-pond perimeter', sub: 'Individual well sites not published or visible in available imagery', h: 60, side: 'r' },
-      { t: 40.5, d: 10.5, ll: P.tppCanal, title: 'Thermal plant canals', sub: 'Pumped into the pond until depleted', h: 80, side: 'r' },
-      { t: 42, d: 9, ll: [34.556, 47.502], title: 'Pond water down about a third since 2023', sub: 'Sentinel-2, to Oct 2026 · McKenzie: 9.60 → 8.66 km², 2022–25 · intake dam, 2025', h: 70, side: 'l' },
+      { t: 16, d: 5.6, ll: [33.95, 47.25], title: 'The bed turns green', sub: 'Water 2,040 → 120 km²; 1,360 km² vegetated by summer 2025', h: 70 },
+      { t: 18.6, d: 4, ll: [34.45, 47.05], title: 'The land dries', sub: 'Moisture index down 0.10–0.12 on both banks · irrigated fields most', h: 60, side: 'r' },
+      { t: 22.6, d: 6, ll: P.pond, title: 'Cooling pond', sub: 'No longer refilled · ~1 cm a day lost (Aug 2023)', h: 120, side: 'r' },
+      { t: 31.1, d: 6, ll: [34.5916, 47.5102], title: '11 groundwater wells · ~250 m³/h', sub: 'Feed the spray ponds that cool the six shut-down reactors (IAEA, Nov 2023)', h: 150 },
+      { t: 37.1, d: 2, ll: [34.5965, 47.5075], title: 'Reported around the spray-pond perimeter', sub: 'Individual well sites not published or visible in available imagery', h: 60, side: 'r' },
+      { t: 39.1, d: 9.2, ll: P.tppCanal, title: 'Thermal plant canals', sub: 'Pumped into the pond until depleted', h: 80, side: 'r' },
+      { t: 40.6, d: 7.7, ll: [34.556, 47.502], title: 'Pond water down about a third since 2023', sub: 'Sentinel-2, to Oct 2026 · McKenzie: 9.60 → 8.66 km², 2022–25 · intake dam, 2025', h: 70, side: 'l' },
     ],
     sources: 'Sentinel-2 (Google Earth Engine): late-summer NDVI / NDMI composites, monthly water area · Imagery: Sentinel-2 cloudless (EOX), Esri · Wells: IAEA via NEI (2023) · Pond area 2022–25: McKenzie Intelligence / Greenpeace Ukraine',
     credit: 'Sentinel-2 via Google Earth Engine · wells: IAEA via NEI · pond 2022–25: McKenzie Intelligence / Greenpeace Ukraine',   // short line for the bottom-left credits
   },
   /* 05 ─────────────────────────────────────────── */
   {
-    id: 'dependency', chapter: '05', name: 'Sovereignty becomes dependency', dur: 16,
+    id: 'dependency', theme: 'energy', chapter: '05', name: 'Sovereignty becomes dependency', dur: 14.5,
     stamp: 'POWER FLOWS IN',
     vo: "Energy sovereignty becomes dependency – the plant that once sent power out across Ukraine now draws it in, through the same lines that are shelled and repaired.",
     layers: { esri: 1, hillshade: 0.2, plant: 1, znpp: 1, particles: 1, plantModel: 1 },
@@ -228,16 +231,16 @@ window.STORY = {
     cam: [
       at(0, C.waterEnd),
       { t: 3, c: P.znpp, z: 14.6, p: 70, b: 270, e: 'io' },
-      at(16, C.depEnd, 'lin'),
+      at(14.5, C.depEnd, 'lin'),
     ],
     callouts: [
-      { t: 2, d: 13.5, ll: P.znpp, title: 'Power flows in, not out', sub: 'Cooling pumps run on grid electricity', h: 110 },
+      { t: 2, d: 12, ll: P.znpp, title: 'Power flows in, not out', sub: 'Cooling pumps run on grid electricity', h: 110 },
     ],
     sources: 'Imagery: Esri World Imagery',
   },
   /* 06 ─────────────────────────────────────────── */
   {
-    id: 'repair', chapter: '06', name: 'Shelling and repair', dur: 37.5,
+    id: 'repair', theme: 'energy', chapter: '06', name: 'Shelling and repair', dur: 37.5,
     stamp: '',   // driven by the timeline
     vo: "Repairs now need local ceasefires, brokered by the IAEA, to enable crews to carry them out.",
     more: [[8.4, "But the line crossing the river inevitably crosses the front. Crews have repaired it on pylons a hundred metres above the drained reservoir."],
@@ -270,7 +273,7 @@ window.STORY = {
   },
   /* 07 ─────────────────────────────────────────── */
   {
-    id: 'supply', chapter: '07', name: 'Diesel by road', dur: 17.5,
+    id: 'supply', theme: 'supply', chapter: '07', name: 'Diesel by road', dur: 15.5,
     stamp: 'SUPPLY BY ROAD · OSM 2026',
     vo: "Diesel generators arrive by road, through active war zones at the risk of Russian attacks.",
     more: [[9.2, "Forty-five deadly events have been recorded within two kilometres of the route."]],
@@ -280,26 +283,27 @@ window.STORY = {
       at(0, C.repairEnd),
       { t: 1.6, c: P.znpp, z: 13.6, p: 66, b: 10, e: 'io' },
       { t: 8, c: [35.0, 47.12], z: 8.3, p: 52, b: 340, e: 'io' },
-      { t: 16, c: [34.95, 47.2], z: 8.5, p: 54, b: 352, e: 'lin' },
-      at(17.5, C.supplyEnd, 'io'),
+      { t: 15.2, c: [34.95, 47.2], z: 8.5, p: 54, b: 352, e: 'lin' },
+      at(15.5, C.supplyEnd, 'io'),
     ],
     callouts: [
       { t: 1.6, d: 5.4, ll: [34.584, 47.5135], title: '20 reserve diesel generators', sub: 'The only power during a blackout', h: 150, side: 'l' },
-      { t: 7.5, d: 8, ll: P.melitopol, title: 'Melitopol → ZNPP', sub: '126 km by road', h: 80 },
-      { t: 9.5, d: 6.5, ll: P.vesele, title: '45 fatal events within 2 km', sub: 'UCDP, Feb 2022 – Sep 2026', h: 60, side: 'l' },
+      { t: 7.5, d: 7.7, ll: P.melitopol, title: 'Melitopol → ZNPP', sub: '126 km by road', h: 80 },
+      { t: 9.5, d: 5.7, ll: P.vesele, title: '45 fatal events within 2 km', sub: 'UCDP, Feb 2022 – Sep 2026', h: 60, side: 'l' },
     ],
     sources: 'Roads & rail: OpenStreetMap, 24 Nov 2026 · Events: UCDP GED 26.1 + candidate 2026, fatal events only · Routes are shortest road distance, not observed convoys',
     credit: 'Roads & rail: OSM · events: UCDP GED · routes modelled, not observed',   // short line for the bottom-left credits
   },
   /* 08 ─────────────────────────────────────────── */
   {
-    id: 'frontier', chapter: '08', name: 'Frontier', dur: 28.5,
+    id: 'frontier', theme: 'territory', chapter: '08', name: 'Frontier', dur: 26.5,
     stamp: '',  // driven by event accumulation after t=12
     stamps: [[0, 'FORTIFICATIONS · JUNE–OCTOBER 2025']],
     vo: "Trenches are carved into the soil surrounding ZNPP, and fighting positions turn the landscape into a military frontier, from which Ukrainian towns across the river are shelled.",
-    more: [[16.5, "Across the drained reservoir, Nikopol has recorded more deadly strikes than any other town near the plant."], [24, "Marhanets, too, lies within range."]],
+    more: [[14.5, "Across the drained reservoir, Nikopol has recorded more deadly strikes than any other town near the plant."], [22, "Marhanets, too, lies within range."]],
     layers: { s2024: 1, hillshade: 0.4, plant: 1, fort: 1, ucdp: 1, frontline: 0.8, trenches: 1, artillery: 1 },
-    dates: [[0, '2022-02-24'], [9, '2022-02-24'], [26, '2026-11-24'], [28.5, '2026-11-24']],
+    banks: { occ: [8], ua: [8] },   // once the camera pulls back: who holds which bank (red occupied, blue Ukrainian-held)
+    dates: [[0, '2022-02-24'], [9, '2022-02-24'], [24, '2026-11-24'], [26.5, '2026-11-24']],
     datesFrom: 9,
     imagerySeq: [[0, 's2024'], [1.6, 'esri'], [11, 's2024']],
     cam: [
@@ -307,23 +311,23 @@ window.STORY = {
       { t: 1.6, c: [34.5265, 47.5188], z: 15.2, p: 52, b: 20, e: 'io' },
       { t: 4.5, c: [34.5415, 47.5275], z: 15.0, p: 52, b: 50, e: 'io' },
       { t: 8, c: [34.587, 47.511], z: 14.4, p: 52, b: 100, e: 'io' },
-      { t: 16, c: [34.53, 47.565], z: 10.9, p: 66, b: 335, e: 'io' },
-      { t: 26, c: [34.51, 47.57], z: 10.6, p: 66, b: 310, e: 'lin' },
-      at(28.5, C.frontierEnd, 'io'),
+      { t: 14, c: [34.53, 47.565], z: 10.9, p: 66, b: 335, e: 'io' },
+      { t: 24, c: [34.51, 47.57], z: 10.6, p: 66, b: 310, e: 'lin' },
+      at(26.5, C.frontierEnd, 'io'),
     ],
     callouts: [
       { t: 1.6, d: 2.9, ll: [34.5258, 47.5186], title: 'Zig-zag fighting trenches · west bank', sub: 'Extended and linked into one trench, June 2025', h: 80 },
       { t: 4, d: 4, ll: [34.5418, 47.527], title: 'Checkpoint, vehicle scrapes, ammunition store?', sub: 'North-west bank of the cooling pond', h: 70, side: 'r' },
       { t: 7.5, d: 5, ll: [34.5862, 47.5172], title: '11 sangars on the plant perimeter', sub: 'Raised guard posts, most in anti-drone cages, June 2025', h: 90, side: 'l' },
-      { t: 15, d: 12.5, ll: P.nikopol, title: 'Nikopol', sub: 'Most deadly events of any town near the plant · UCDP', h: 90 },
-      { t: 17, d: 10.5, ll: P.marhanets, title: 'Marhanets', sub: 'Across the drained reservoir', h: 70, side: 'r' },
+      { t: 14, d: 11.5, ll: P.nikopol, title: 'Nikopol', sub: 'Most deadly events of any town near the plant · UCDP', h: 90 },
+      { t: 15, d: 10.5, ll: P.marhanets, title: 'Marhanets', sub: 'Across the drained reservoir', h: 70, side: 'r' },
     ],
     sources: 'Fortifications: traced from McKenzie Intelligence / Greenpeace Ukraine (Pléiades Neo, Jun–Oct 2025), approximate · Events: UCDP GED, fatal events only (n = 829)',
     credit: 'Fortifications traced from McKenzie Intelligence / Greenpeace Ukraine · events: UCDP GED (fatal only)',   // short line for the bottom-left credits
   },
   /* 09 ─────────────────────────────────────────── */
   {
-    id: 'winter', chapter: '09', name: 'Winter', dur: 20.5,
+    id: 'winter', chapter: '09', name: 'Winter', dur: 19.1,
     stamp: 'WINTER 2026–27',
     vo: 'As winter approaches, more cities across Ukraine are bracing for long dark months while ZNPP remains suspended between occupation, disrepair, and the threat of nuclear catastrophe.',
     layers: { eeLights: 1, lights: 1, s2024: 0.18, hillshade: 0.25, plant: 1, beacon: 1 },
@@ -336,7 +340,7 @@ window.STORY = {
       at(0, C.frontierEnd),
       { t: 7, c: [32.0, 48.6], z: 5.4, p: 30, b: 350, e: 'io' },
       at(18, C.winterEnd, 'lin'),
-      at(20.5, C.winterEnd),
+      at(19.1, C.winterEnd),
     ],
     callouts: [
       { t: 7, d: 10, ll: P.kyiv, title: 'Kyiv', sub: '', h: 30 },

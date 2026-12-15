@@ -109,12 +109,14 @@ button:focus-visible,#menu a:focus-visible{outline:1px solid var(--k750);outline
 @media (max-height:680px){#pdata #log{display:none!important}}
 
 /* ───────────── legend, per the studio layout: CST Regular 14 px, white text on a solid black box, symbols to the left of the text ───────────── */
-#legend{background:#000;color:#fff;padding:calc(10 * var(--u)) calc(14 * var(--u)) calc(11 * var(--u));pointer-events:none;
-  font:400 calc(14 * var(--u))/1.35 "CST",var(--sans);width:max-content;max-width:100%}
+#legend{background:#000;color:#fff;padding:calc(12 * var(--u)) calc(16 * var(--u)) calc(13 * var(--u));pointer-events:none;
+  font:400 calc(14 * var(--u))/1.35 "CST",var(--sans);width:max-content;max-width:100%;border-top:calc(4 * var(--u)) solid var(--theme,#fff)}
 #legend.none{display:none}
 #legend .lh{margin-bottom:calc(5 * var(--u))}
-#legend .row{display:flex;align-items:center;gap:calc(10 * var(--u));padding:calc(2 * var(--u)) 0}
-#legend .sw{flex:none;width:20px;height:11px;display:grid;place-items:center}
+#legend .row{display:flex;align-items:center;gap:calc(12 * var(--u));padding:calc(3 * var(--u)) 0}
+/* symbols drawn at 20 px, shown larger so they read at a distance */
+#legend .sw{flex:none;width:calc(28 * var(--u));height:calc(15 * var(--u));display:grid;place-items:center}
+#legend .sw>i{transform:scale(1.35)}
 /* the land-change colour ramp (water scene): a bar with its two ends named */
 #lclegend{min-width:calc(280 * var(--u));margin-top:calc(6 * var(--u))}
 #legend .rows:empty+#lclegend{margin-top:0}
@@ -151,12 +153,13 @@ body.intro #attrib{opacity:0}
 
 /* ───────────── map callouts ───────────── */
 .co{width:0;height:0;position:relative;pointer-events:none}
-.co .dot{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;border:1.5px solid var(--ink);box-shadow:0 0 10px rgba(255,255,255,.5);transform:scale(0);transition:transform .5s cubic-bezier(.2,.9,.3,1.3)}
+.co .dot{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;border:1.5px solid var(--theme,var(--ink));box-shadow:0 0 10px rgba(255,255,255,.5);transform:scale(0);transition:transform .5s cubic-bezier(.2,.9,.3,1.3)}
 .co .dot::after{content:"";position:absolute;inset:2.5px;border-radius:50%;background:var(--ink)}
-.co .stem{position:absolute;left:-.5px;bottom:0;width:1px;background:linear-gradient(to top,var(--ink),rgba(255,255,255,.35));height:0;transition:height .7s cubic-bezier(.3,.8,.3,1) .15s}
+.co .stem{position:absolute;left:-.5px;bottom:0;width:1px;background:linear-gradient(to top,var(--theme,var(--ink)),rgba(255,255,255,.35));height:0;transition:height .7s cubic-bezier(.3,.8,.3,1) .15s}
 /* labels, per the studio layout: CST Medium 18 px, white, on a black box at 30% opacity */
 .co .lab{position:absolute;width:max-content;max-width:calc(480 * var(--u));text-wrap:pretty;opacity:0;transform:translateY(6px);transition:opacity .5s .55s,transform .5s .55s;
-  background:rgba(0,0,0,.3);color:#fff;padding:calc(5 * var(--u)) calc(10 * var(--u)) calc(6 * var(--u));font:500 calc(18 * var(--u))/1.3 "CST",var(--sans)}
+  background:rgba(0,0,0,.3);color:#fff;padding:calc(5 * var(--u)) calc(10 * var(--u)) calc(6 * var(--u));font:500 calc(18 * var(--u))/1.3 "CST",var(--sans);
+  border-left:calc(4 * var(--u)) solid var(--theme,#fff)}   /* the chapter's colour */
 .co .lab b,.co .lab small{display:block;font:inherit;color:inherit}
 .co.c .lab{transform:translate(-50%,6px)} .co.r .lab{left:0} .co.l .lab{right:0}
 .co.on .dot{transform:scale(1)} .co.on .lab{opacity:1;transform:translateY(0)} .co.c.on .lab{transform:translate(-50%,0)}

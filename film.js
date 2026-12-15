@@ -125,6 +125,8 @@ const stacks = (() => { const g = new Map();
 const colPoly = (c, r) => { const pts = []; for (let i = 0; i <= 18; i++) { const a = i / 18 * 2 * Math.PI; pts.push([c[0] + r * Math.cos(a) / (111.32 * Math.cos(c[1] * Math.PI / 180)), c[1] + r * Math.sin(a) / 110.57]); } return [pts]; };
 const stackFC = FC(stacks.map(s => ({ type: 'Feature', id: s.id, properties: { w: s.w }, geometry: { type: 'Polygon', coordinates: colPoly(s.c, 0.42) } })));
 
+const RED = '#ff2d55', BLUE = '#3b82ff';   // occupied / Russian side · Ukrainian-held side
+
 /* ---------- logical layers (opacity tweened) ---------- */
 let lineState = { 'Dniprovska 750 kV': 1, 'Ferosplavna-1 330 kV': 1 };
 const L = {}; // name → {cur, tgt, set(v)}
@@ -198,7 +200,9 @@ function buildLayers() {
   const add = l => map.addLayer(l);
   add({ id: 'res-fill', type: 'fill', source: 'reservoir', paint: { 'fill-color': '#5cc8ff', 'fill-opacity': 0 } });
   // river banks either side of the reservoir (schematic): occupied left bank, Ukrainian-held right bank
-  const BANK = { occ: ['occupied', '#ff2d55'], ua: ['ukraine', '#9dfcc4'] };
+  // the two sides in the military-map convention: red for the occupied left bank, blue for the Ukrainian-held right bank
+  // (a deeper blue than the cooling water's cyan)
+  const BANK = { occ: ['occupied', RED], ua: ['ukraine', BLUE] };
   if (window.PL_BANKS) Object.entries(BANK).forEach(([k, [side, col]]) => {
     add({ id: `bank-${k}-fill`, type: 'fill', source: 'banks', filter: ['all', ['==', ['get', 'side'], side], ['==', ['get', 'kind'], 'fill']], paint: { 'fill-color': col, 'fill-opacity': 0 } });
     add({ id: `bank-${k}-glow`, type: 'line', source: 'banks', filter: ['all', ['==', ['get', 'side'], side], ['==', ['get', 'kind'], 'shore']], layout: { 'line-join': 'round' }, paint: { 'line-color': col, 'line-width': 7, 'line-blur': 5, 'line-opacity': 0 } });
@@ -222,7 +226,7 @@ function buildLayers() {
   add({ id: 'water-fill', type: 'fill', source: 'water', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': '#5cc8ff', 'fill-opacity': 0 } });
   add({ id: 'water-line', type: 'line', source: 'water', paint: { 'line-color': '#8fdcff', 'line-width': ['match', ['get', 'k'], 'pond', 2.2, 1.6], 'line-opacity': 0 } });
   add({ id: 'roads', type: 'line', source: 'roads', layout: { 'line-cap': 'round' }, paint: { 'line-color': '#e8ece9', 'line-width': ['match', ['get', 'hw'], 'motorway', 1.4, 'trunk', 1.2, 0.7], 'line-opacity': 0 } });
-  const rc = ['match', ['get', 'kind'], 'diesel', '#ffd166', 'crew-ua', '#9dfcc4', 'crew-ru', '#ff8a7a', '#ffffff'];
+  const rc = ['match', ['get', 'kind'], 'diesel', '#ffd166', 'crew-ua', BLUE, 'crew-ru', RED, '#ffffff'];
   add({ id: 'routes-glow', type: 'line', source: 'routes', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': rc, 'line-width': 12, 'line-blur': 8, 'line-opacity': 0 } });
   add({ id: 'routes', type: 'line', source: 'routes', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': rc, 'line-width': 2.6, 'line-opacity': 0 } });
   add({ id: 'trucks', type: 'circle', source: 'trucks', paint: { 'circle-radius': 3.2, 'circle-color': '#fff', 'circle-stroke-width': 1.5, 'circle-stroke-color': rc, 'circle-opacity': 0, 'circle-stroke-opacity': 0, 'circle-pitch-alignment': 'map' } });
@@ -490,7 +494,7 @@ const LEGEND = [
   ['grid', sw.kv(), 'Grid · 750 / 330 / 150 kV'],
   ['zones', sw.fill('rgba(255,45,85,.4)', '1px solid #ff2d55'), 'Damage zone (approx.)'],
   ['banks', sw.fill('rgba(255,45,85,.3)', '2px solid #ff2d55'), 'Left bank · under Russian occupation since 2022'],
-  ['banks', sw.fill('rgba(157,252,196,.3)', '2px solid #9dfcc4'), 'Right bank · Ukrainian-held'],
+  ['banks', sw.fill('rgba(59,130,255,.35)', `2px solid ${BLUE}`), 'Right bank · Ukrainian-held'],
   ['frontline', sw.fill('rgba(255,45,85,.14)', '1px dashed rgba(255,255,255,.8)'), 'Frontline (schematic)'],
   ['reservoir', sw.fill('rgba(92,200,255,.4)'), 'Kakhovka reservoir, 2023'],
   ['proposed', sw.line('#fff', 2, 'dashed'), 'Russian grid link (schematic)'],
@@ -503,8 +507,8 @@ const LEGEND = [
   ['water', sw.fill('rgba(92,200,255,.3)', '1px solid #8fdcff'), 'Cooling water'],
   ['water', sw.fill('rgba(92,200,255,.35)', '1px dashed #bfeaff'), 'Reported well zone', sc => !!sc.wellsOn],
   ['routes', sw.line('#ffd166', 3), 'Diesel route (shortest by road)', sc => !sc.routeKinds || sc.routeKinds.includes('diesel')],
-  ['routes', sw.line('#9dfcc4', 3), 'Repair crew route · Ukrainian side', sc => !sc.routeKinds || sc.routeKinds.includes('crew-ua')],
-  ['routes', sw.line('#ff8a7a', 3), 'Repair crew route · Russian side', sc => !sc.routeKinds || sc.routeKinds.includes('crew-ru')],
+  ['routes', sw.line(BLUE, 3), 'Repair crew route · Ukrainian side', sc => !sc.routeKinds || sc.routeKinds.includes('crew-ua')],
+  ['routes', sw.line(RED, 3), 'Repair crew route · Russian side', sc => !sc.routeKinds || sc.routeKinds.includes('crew-ru')],
   ['trucks', sw.dot('#fff', 6), 'Convoys (illustrative)'],
   ['roads', sw.line('#e8ece9', 1), 'Main roads'],
   ['rail', sw.line('#c9d1cd', 1.5, 'dashed'), 'Railway'],
@@ -778,6 +782,8 @@ function enter(i, snap) {
   Object.keys(L).forEach(k => { L[k].tgt = (sc.layers && sc.layers[k]) || 0; if (snap) { L[k].cur = L[k].tgt; L[k].set(L[k].cur); } });
   lineState = { 'Dniprovska 750 kV': 1, 'Ferosplavna-1 330 kV': 1 };
   D.zones.features.forEach(f => map.setFeatureState({ source: 'zones', id: f.properties.id }, { f: 0 }));
+  // the chapter's colour (its narrative thread: energy, water, territory, supply) marks its labels and the legend
+  document.body.style.setProperty('--theme', (sc.theme && ST.themes && ST.themes[sc.theme]) || '#ffffff');
   buildCallouts(sc);
   renderPanel(sc, dir);
   buildLegend(sc);
