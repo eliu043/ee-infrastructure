@@ -942,7 +942,8 @@ addEventListener('keydown', e => {
   }
 });
 addEventListener('hashchange', () => { const i = ST.scenes.findIndex(s => s.id === location.hash.slice(1)); if (i >= FIRST) go(i); });
-if (qs.has('rec')) { document.body.classList.add('rec'); setAuto(true); }
+// the video (clean 1920×1080 frame, subtitles, loop) is the default; ?slides opens the click-through slide view with the side panel (R toggles)
+if (!qs.has('slides')) { document.body.classList.add('rec'); setAuto(true); }
 buildMenu(); setPlay(false);
 
 map.on('load', () => {

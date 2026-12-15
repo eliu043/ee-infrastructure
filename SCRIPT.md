@@ -26,7 +26,7 @@ The site opens on the centred title, which fades after a few seconds into a comp
 | C | captions on/off (record mode) |
 | F | fullscreen |
 | Home / End | first / last chapter |
-| URL | `#repair` opens that slide and skips the opening title (the address updates as you go) · `?t=95` · `?scene=repair` · `?rec=1` · `?nocap=1` · `?paused` · `?mute=1` |
+| URL | `#repair` opens that slide and skips the opening title (the address updates as you go) · `?t=95` · `?scene=repair` · `?slides` (click-through slide view; the video view is the default) · `?nocap=1` · `?paused` · `?mute=1` |
 
 ## Soundtrack
 `audio/soundtrack.m4a` plays in sync with the film: narration plus a low backing drone. The film follows the audio clock, so scrubbing and chapter jumps stay aligned. **M** toggles sound; `?mute=1` starts silent.
@@ -56,7 +56,7 @@ The first run downloads the model (~330 MB) from Hugging Face. `kokoro_tts.py` p
 
 ## Recording
 1. **Do a warm-up run first.** Play the whole film once, or scrub through every chapter. The satellite and terrain tiles come from the internet, and on a first pass they load in visibly. The second pass plays from the browser cache.
-2. Record with OBS or QuickTime (screen + system audio for the built-in soundtrack, or screen + mic to narrate live with M muting the voice track), using `?rec=1`.
+2. Record with OBS or QuickTime (screen + system audio for the built-in soundtrack, or screen + mic to narrate live with M muting the voice track), in the default view.
    - **Voice live over picture:** in record mode press A to turn autoplay off; each chapter then holds at its end until you press →.
    - **Voice-over recorded separately:** play straight through, then lay the audio over it in Premiere.
 3. Captions can stay on as subtitles. Turn them off (C) if you'd rather read from this sheet.
