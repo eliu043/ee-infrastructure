@@ -166,6 +166,7 @@ function buildLayers() {
   map.addSource('znpp', { type: 'geojson', data: D.znpp });
   map.addSource('zones', { type: 'geojson', data: D.zones, promoteId: 'id' });
   map.addSource('canals', { type: 'geojson', data: D.canals });
+  if (window.PL_BANKS) map.addSource('banks', { type: 'geojson', data: window.PL_BANKS });
   map.addSource('ucdp', { type: 'geojson', data: D.ucdp });
   map.addSource('stacks', { type: 'geojson', data: stackFC });
   map.addSource('particles', { type: 'geojson', data: FC([]) });
@@ -194,6 +195,13 @@ function buildLayers() {
 
   const add = l => map.addLayer(l);
   add({ id: 'res-fill', type: 'fill', source: 'reservoir', paint: { 'fill-color': '#5cc8ff', 'fill-opacity': 0 } });
+  // river banks either side of the reservoir (schematic): occupied left bank, Ukrainian-held right bank
+  const BANK = { occ: ['occupied', '#ff2d55'], ua: ['ukraine', '#9dfcc4'] };
+  if (window.PL_BANKS) Object.entries(BANK).forEach(([k, [side, col]]) => {
+    add({ id: `bank-${k}-fill`, type: 'fill', source: 'banks', filter: ['all', ['==', ['get', 'side'], side], ['==', ['get', 'kind'], 'fill']], paint: { 'fill-color': col, 'fill-opacity': 0 } });
+    add({ id: `bank-${k}-glow`, type: 'line', source: 'banks', filter: ['all', ['==', ['get', 'side'], side], ['==', ['get', 'kind'], 'shore']], layout: { 'line-join': 'round' }, paint: { 'line-color': col, 'line-width': 7, 'line-blur': 5, 'line-opacity': 0 } });
+    add({ id: `bank-${k}-line`, type: 'line', source: 'banks', filter: ['all', ['==', ['get', 'side'], side], ['==', ['get', 'kind'], 'shore']], layout: { 'line-join': 'round' }, paint: { 'line-color': col, 'line-width': 2, 'line-opacity': 0 } });
+  });
   add({ id: 'front-fill', type: 'fill', source: 'reservoir', paint: { 'fill-color': '#ff2d55', 'fill-opacity': 0 } });
   add({ id: 'front-line', type: 'line', source: 'reservoir', paint: { 'line-color': '#ffffff', 'line-width': 1.2, 'line-dasharray': [3, 3], 'line-opacity': 0 } });
   add({ id: 'canals', type: 'line', source: 'canals', paint: { 'line-color': '#5cc8ff', 'line-width': 1.6, 'line-opacity': 0 } });
@@ -247,6 +255,7 @@ function buildLayers() {
   reg('reservoir', pp('res-fill', 'fill-opacity', 0.35));
   reg('frontline', pp('front-fill', 'fill-opacity', 0.12), pp('front-line', 'line-opacity', 0.75));
   reg('canals', pp('canals', 'line-opacity'));
+  if (window.PL_BANKS) ['occ', 'ua'].forEach(k => reg('bank_' + k, pp(`bank-${k}-fill`, 'fill-opacity', 0.2), pp(`bank-${k}-glow`, 'line-opacity', 0.45), pp(`bank-${k}-line`, 'line-opacity', 0.95)));
   reg('grid', pp('grid-glow', 'line-opacity', 0.35), pp('grid-core', 'line-opacity', 0.9));
   reg('gridflow', pp('grid-flow', 'line-opacity', 0.75));
   reg('znpp', znppPaint);
@@ -476,6 +485,8 @@ const LEGEND = [
   ['particles', sw.dot('#ffd1c8', 6), 'Power flow'],
   ['grid', sw.kv(), 'Grid · 750 / 330 / 150 kV'],
   ['zones', sw.fill('rgba(255,45,85,.4)', '1px solid #ff2d55'), 'Damage zone (approx.)'],
+  ['banks', sw.fill('rgba(255,45,85,.3)', '2px solid #ff2d55'), 'Left bank · under Russian occupation since 2022'],
+  ['banks', sw.fill('rgba(157,252,196,.3)', '2px solid #9dfcc4'), 'Right bank · Ukrainian-held'],
   ['frontline', sw.fill('rgba(255,45,85,.14)', '1px dashed rgba(255,255,255,.8)'), 'Frontline (schematic)'],
   ['reservoir', sw.fill('rgba(92,200,255,.4)'), 'Kakhovka reservoir, 2023'],
   ['proposed', sw.line('#fff', 2, 'dashed'), 'Russian grid link (schematic)'],
@@ -501,7 +512,7 @@ const LEGEND = [
   ['fort', sw.dot('#ffffff', 8, true), 'Positions · bunker · store (approx.)'],
 ];
 function buildLegend(sc) {
-  $('#legend').innerHTML = LEGEND.filter(([k, , , ok]) => (sc.layers[k] || 0) >= 0.3 && (!ok || ok(sc)))
+  $('#legend').innerHTML = LEGEND.filter(([k, , , ok]) => ((sc.layers[k] || 0) >= 0.3 || (k === 'banks' && sc.banks)) && (!ok || ok(sc)))
     .map(([, s, l]) => `<div class="row"><span class="sw">${s}</span>${esc(l)}</div>`).join('');
 }
 
@@ -774,6 +785,7 @@ function render(dt) {
     const cur = [...q].reverse().find(x => tl >= x[0]); const key = cur && cur[1];
     force('lclegend', key ? 1 : 0); if (key) setLegend(key); }
   if (sc.chart) { const c = sc.chart; force('chart', clamp((tl - c.t0) / 1, 0, 1) * clamp((c.t1 - tl) / 1, 0, 1)); drawChart(c, tl); }
+  if (sc.banks) Object.entries(sc.banks).forEach(([k, [a, b]]) => force('bank_' + k, clamp((tl - a) / 1.5, 0, 1) * clamp(((b ?? sc.dur + 9) - tl) / 1.5, 0, 1)));
   if (sc.wellsOn) { const [a, b] = sc.wellsOn; force('wells', clamp((tl - a) / 1.5, 0, 1) * clamp((b - tl) / 1.5, 0, 1)); }
   if (sc.stamps) { let s = sc.stamps[0][1]; sc.stamps.forEach(([t, v]) => { if (tl >= t) s = v; }); setStamp(s, 'ZAPORIZHZHIA NPP · 47.51°N 34.59°E'); }
   if (sc.imagerySwap) { const s = sc.imagerySwap, u = clamp((tl - s.t0) / (s.t1 - s.t0), 0, 1); force(s.from, 1 - u); force(s.to, u); }
@@ -817,6 +829,8 @@ function render(dt) {
   const tc = sc.titleCard === true ? { t0: 3, t1: 21 } : sc.titleCard;
   const tOn = (tc && tl > tc.t0 && tl < tc.t1) || (sc.endCard && tl > (sc.capUntil || 13));
   $('#title .cr').textContent = sc.endCard ? 'Sources · ' + CREDITS : 'GSAPP · Advanced V Studio · Fall 2026';
+  // loop seam (record mode): fade the last scene to black, and the first one up from it
+  $('#black').style.opacity = !isRec() ? 0 : sc.fadeOut ? ease.io(clamp((tl - sc.fadeOut[0]) / (sc.fadeOut[1] - sc.fadeOut[0]), 0, 1)) : i === 0 ? 1 - ease.io(clamp(tl / 2.5, 0, 1)) : 0;
   $('#dimmer').style.opacity = isRec() && sc.endCard && tl > (sc.capUntil || 13) ? 0.45 : 0;
   $('#title').classList.toggle('on', !!tOn);
   $('#title .st').textContent = sc.endCard ? 'Slow violence · energy · water · territory' : 'The militarization of energy infrastructure · Zaporizhzhia NPP';
@@ -838,7 +852,8 @@ function loop(now) {
     if (soundOn && !snd.paused && snd.readyState >= 2 && Math.abs(snd.currentTime - (T + dt)) < 0.5) T = snd.currentTime; // the soundtrack is the clock
     else { T += dt; if (soundOn && !snd.paused && Math.abs(snd.currentTime - T) > 0.3 && snd.readyState >= 1) snd.currentTime = T; }
     const si = sceneAt(prev), end = ST.scenes[si].start + ST.scenes[si].dur;
-    if (prev < end && T >= end && (!auto || si === N - 1)) { T = end - 0.001; held = true; setPlay(false); }
+    if (T >= end && si === N - 1 && isRec()) seek(0.001);   // the film is a loop: back to Kyiv, from black
+    else if (prev < end && T >= end && (!auto || si === N - 1)) { T = end - 0.001; held = true; setPlay(false); }
     else if (T >= end) dir = 1;
   }
   render(dt);

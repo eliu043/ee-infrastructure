@@ -1,4 +1,4 @@
-# Infrastructure: Instruments of Power — 5:14 film script
+# Infrastructure: Instruments of Power — 5:16 film script
 
 **Studio cut (14 Dec 2026):** silent, subtitles only (CST Regular 40 px, #FFDE00, 1 px black stroke), per *Video Essay - LAYOUT*. No title or chapter cards. 12 scenes: kyiv · hostage · law · lifeline · occupation · draw · water · dependency · repair · supply · frontier · winter. Subtitles split each line into two-line chunks paced as the old voice-over spoke them (`audio/cues.json`, matched by wording), or at 136 wpm for new wording. `?sound` brings the old voice back. To cut time out of a scene: `python3 tools/retime.py water:44.5-49.5`. The voiced 7:42 version is archived in `../archive/powerlines-film-v1-voiceover/`. Sections below describe the voiced version.
 

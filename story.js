@@ -7,10 +7,12 @@
    imagerySeq: [[t, layer], ...] crossfades base imagery (2 s) — s2021, s2023, s2024, s2025, esri, dnb20260124 (VIIRS night, 24 Jan 2026).
    more: [[t, text], ...] further narration lines, t = seconds into the scene (spoken and captioned).
    stamps: [[t, text], ...] changes the top-right stamp during a scene.
+   banks: {occ:[t0,t1], ua:[t0,t1]} lights the occupied left bank / Ukrainian-held right bank (banks.js, tools/make_banks.py).
    routeKinds: which analysed routes to draw ('diesel', 'crew-ua', 'crew-ru').
+   fadeOut: [t0, t1] fades the whole frame to black (record mode; the last scene, for the loop).
    titleCard: true or {t0, t1}; capUntil: hide the caption after this many seconds.
    sources: full citation for the scene · credit: the short version shown bottom-left while the slide is on.
-   Total runtime = sum of durations (currently 5:14). tools/retime.py cuts time out of a scene. Keep each scene's first camera keyframe equal
+   Total runtime = sum of durations (currently 5:16). tools/retime.py cuts time out of a scene. Keep each scene's first camera keyframe equal
    to the previous scene's last one, or the cut will jump. Bearings turn the short way round. */
 
 const P = {
@@ -143,6 +145,9 @@ window.STORY = {
     vo: "After the 2022 Russian occupation of the left bank of the Dnipro River, ZNPP became an instrument of coercion.",
     more: [[11.8, "The river became the new front line. Across it, Nikopol and Marhanets remained under Ukrainian control, within sight of the reactors."]],
     layers: { s2021: 1, hillshade: 0.35, reservoir: 0.6, frontline: 1, grid: 0.35, znpp: 0.6, plant: 1, plantModel: 1 },
+    // the two banks light up as they are named: the occupied left bank, then the Ukrainian-held right bank across the river
+    // [fade in at, fade out at]; no end = hold to the cut, then fade with the next scene
+    banks: { occ: [4], ua: [15] },
     cam: [
       at(0, C.lifelineEnd),
       { t: 5, c: [34.5, 47.53], z: 10.2, p: 55, b: 200, e: 'io' },
@@ -317,17 +322,20 @@ window.STORY = {
   },
   /* 09 ─────────────────────────────────────────── */
   {
-    id: 'winter', chapter: '09', name: 'Winter', dur: 18,
+    id: 'winter', chapter: '09', name: 'Winter', dur: 20.5,
     stamp: 'WINTER 2026–27',
     vo: 'As winter approaches, more cities across Ukraine are bracing for long dark months while ZNPP remains suspended between occupation, disrepair, and the threat of nuclear catastrophe.',
     layers: { eeLights: 1, lights: 1, s2024: 0.18, hillshade: 0.25, plant: 1, beacon: 1 },
     imagerySwap: { from: 'eeLights', to: 'lights', t0: 1.6, t1: 4 },   // measured pre-war lights (Earth Engine) → Black Marble
     dim: { t0: 5, t1: 15.5, from: 1, to: 0.12 },                        // …then the illustrative fade
+    capUntil: 15.4,                                                     // the last line ends ~15.0 s
+    fadeOut: [15.6, 18.6],                                              // …then to full black, held 2 s, and the film loops to Kyiv
     stamps: [[0, 'NIGHT LIGHTS · SEP–NOV 2021 · VIIRS (EARTH ENGINE)'], [2.5, 'NIGHT LIGHTS · NASA BLACK MARBLE · PRE-WAR'], [5.5, 'WINTER 2026–27 · DIMMING ILLUSTRATIVE']],
     cam: [
       at(0, C.frontierEnd),
       { t: 7, c: [32.0, 48.6], z: 5.4, p: 30, b: 350, e: 'io' },
       at(18, C.winterEnd, 'lin'),
+      at(20.5, C.winterEnd),
     ],
     callouts: [
       { t: 7, d: 10, ll: P.kyiv, title: 'Kyiv', sub: '', h: 30 },
