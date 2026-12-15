@@ -9,10 +9,13 @@
    stamps: [[t, text], ...] changes the top-right stamp during a scene.
    banks: {occ:[t0,t1], ua:[t0,t1]} lights the occupied left bank / Ukrainian-held right bank (banks.js, tools/make_banks.py).
    routeKinds: which analysed routes to draw ('diesel', 'crew-ua', 'crew-ru').
+   doc: {t0, t1, head, title, paras, hl, sweep, source}: a treaty page over the dimmed map; {…} in paras is highlighted,
+        sweeping in at the times in hl (s into the scene), sweep s each.
    fadeOut: [t0, t1] fades the whole frame to black (record mode; the last scene, for the loop).
-   titleCard: true or {t0, t1}; capUntil: hide the caption after this many seconds.
+   titleCard: true or {t0, t1}; capFrom / capUntil: show the caption only after / until this many seconds.
+   Callouts can carry img (an article capture shown above the label, w units wide).
    sources: full citation for the scene · credit: the short version shown bottom-left while the slide is on.
-   Total runtime = sum of durations (currently 4:59). tools/retime.py cuts time out of a scene. Keep each scene's first camera keyframe equal
+   Total runtime = sum of durations (currently 5:26). tools/retime.py cuts time out of a scene. Keep each scene's first camera keyframe equal
    to the previous scene's last one, or the cut will jump. Bearings turn the short way round. */
 
 const P = {
@@ -56,22 +59,40 @@ window.STORY = {
   scenes: [
   /* COLD OPEN · KYIV ────────────────────────────── */
   {
-    id: 'kyiv', chapter: '', name: 'Kyiv', dur: 24.8,
+    id: 'kyiv', chapter: '', name: 'Kyiv', dur: 42.8,
+    // opens close over the city with the January press, pinned where each story happened (news/, tools/capture_articles.mjs
+    // + compose_articles.py; research/kyiv-articles/shortlist.md): the strikes on the heat and power plants, then the
+    // 31 January failure of the weakened grid. Then the camera pulls back to the satellite view and the subtitles begin.
+    capFrom: 18.6,
     vo: 'For a few hours on the last day of January this year, virtually all of Kyiv was submerged in darkness.',
-    more: [[10, "A week earlier, from orbit, the capital still glowed."], [14.3, "In midwinter, a blackout is more than darkness. Heat, water and lifts for three million people all run on the same grid."]],
-    layers: { dnb20260124: 1 },
-    dim: { layer: 'dnb20260124', t0: 12.5, t1: 16.3, from: 1, to: 0.05 },
-    stamps: [[0, 'KYIV · 24 JAN 2026 · SATELLITE'], [12.5, 'KYIV · 31 JAN 2026 · ILLUSTRATION']],
+    more: [[28, "A week earlier, from orbit, the capital still glowed."], [32.3, "In midwinter, a blackout is more than darkness. Heat, water and lifts for three million people all run on the same grid."]],
+    layers: { dnb20260124: 1, esri: 0.5 },
+    // the press opens over the city's streets (darkened imagery), then crossfades to the night pass as the camera pulls out
+    layerKeys: { esri: [[0, 1], [16.5, 1], [20.5, 0]], dnb20260124: [[0, 0], [16.5, 0], [20.5, 1]] },
+    dim: { layer: 'dnb20260124', t0: 30.5, t1: 34.3, from: 1, to: 0.05 },
+    stamps: [[0, 'KYIV · JANUARY 2026 · PRESS'], [18, 'KYIV · 24 JAN 2026 · SATELLITE'], [30.5, 'KYIV · 31 JAN 2026 · ILLUSTRATION']],
     cam: [
-      { t: 0, c: [30.52, 50.45], z: 8.9, p: 30, b: -20 },
-      { t: 28, ...C.kyivEnd, e: 'io' },
+      // turned to face north-west so the pins spread across the frame (Troieshchyna to the right); framed so every card
+      // keeps ~170 px from the edges at 1920×1080
+      { t: 0, c: [30.541, 50.4988], z: 11.7, p: 40, b: -45 },
+      { t: 16.5, c: [30.5408, 50.4977], z: 11.85, p: 42, b: -50, e: 'lin' },   // a slow push while the cards build
+      { t: 22, c: [30.52, 50.45], z: 8.9, p: 30, b: -20, e: 'io' },         // back out to the satellite view
+      { t: 46, ...C.kyivEnd, e: 'io' },
     ],
     callouts: [
-      { t: 3.5, d: 8.5, ll: P.kyiv, title: 'Kyiv', sub: 'Night satellite pass · 24 January 2026', h: 90 },
-      { t: 13.8, d: 10.7, ll: P.kyiv, title: 'Kyiv · 31 January 2026', sub: 'Blackout for a few hours', h: 90 },
+      { t: 1.2, d: 16, ll: [30.5209, 50.4462], img: 'news/interfax-0109.webp', title: 'Interfax-Ukraine · 9 Jan 2026', sub: 'City hall: 6,000 blocks without heat', h: 40, side: 'l' },
+      { t: 3.8, d: 13.4, ll: [30.605, 50.531], img: 'news/hromadske-0113.webp', title: 'Hromadske · 13 Jan 2026', sub: 'Troieshchyna: four days without heat', h: 80, side: 'r' },
+      { t: 6.4, d: 10.8, ll: [30.5644, 50.4427], img: 'news/kyivindependent-0124.webp', title: 'Kyiv Independent · 24 Jan 2026', sub: 'Metro bridge: line across the Dnipro cut', h: 50, side: 'r' },
+      { t: 9, d: 8.2, ll: [30.5217, 50.4472], img: 'news/censor-0131.webp', title: 'Censor.NET · 31 Jan 2026, 11:25', sub: 'Khreshchatyk: the metro only a shelter', h: 260, side: 'c' },
+      { t: 11.2, d: 6, ll: [30.6155, 50.4885], img: 'news/pravda-0131.webp', title: 'Ukrainska Pravda · 31 Jan 2026, 12:06', sub: 'Across the city', h: 450, side: 'c ring' },
+      { t: 13.4, d: 3.8, ll: [30.6155, 50.4885], img: 'news/france24-0131.webp', title: 'France 24 · 31 Jan 2026', sub: 'A grid failure, after weeks of strikes', h: 240, side: 'c ring' },
+      { t: 21.5, d: 8.5, ll: P.kyiv, title: 'Kyiv', sub: 'Night satellite pass · 24 January 2026', h: 90 },
+      // not tied to a place: the precedent for the view from orbit, beside the city as the satellite pass comes up
+      { t: 23, d: 7, ll: P.kyiv, img: 'news/nyt-2023.webp', title: 'The New York Times · 30 Mar 2023', sub: 'Winter 2022–23: the same darkness, seen from orbit', h: 175, side: 'l' },
+      { t: 31.8, d: 10.7, ll: P.kyiv, title: 'Kyiv · 31 January 2026', sub: 'Blackout for a few hours', h: 90 },
     ],
-    sources: 'VIIRS Day/Night Band, NOAA-20 (NASA GIBS), 24 Jan 2026, ~01:30 local. The fade to dark is an illustration: the 31 Jan pass is moonlit snow and cannot show the outage',
-    credit: 'Night pass: VIIRS NOAA-20, 24 Jan 2026 · darkening is illustrative',   // short line for the bottom-left credits
+    sources: 'Press, Jan 2026 (masthead, headline and date only): Interfax-Ukraine 9 Jan · Hromadske 13 Jan · Kyiv Independent 24 Jan · Censor.NET, Ukrainska Pravda, France 24 31 Jan · The New York Times 30 Mar 2023 · Imagery: Esri, Maxar, Earthstar Geographics · VIIRS Day/Night Band, NOAA-20 (NASA GIBS), 24 Jan 2026, ~01:30 local. The fade to dark is an illustration: the 31 Jan pass is moonlit snow and cannot show the outage',
+    credit: 'Press: Interfax-Ukraine, Hromadske, Kyiv Independent, Censor.NET, Ukrainska Pravda, France 24, The New York Times · Night pass: VIIRS NOAA-20, 24 Jan 2026 · darkening is illustrative',   // short line for the bottom-left credits
   },
   /* HOSTAGE · FLIGHT TO ZNPP + TITLE ────────────── */
   {
@@ -92,30 +113,46 @@ window.STORY = {
   },
   /* LAW · WORKS CONTAINING DANGEROUS FORCES ───── */
   {
-    id: 'law', chapter: '', name: 'Works containing dangerous forces', dur: 32,
+    id: 'law', chapter: '', name: 'Works containing dangerous forces', dur: 41,
     stamp: 'AP I · ART. 56',
     vo: 'International humanitarian law sets dams and nuclear power stations apart as works containing dangerous forces. They must not be attacked, and military positions should not be placed near them.',
-    more: [[15.5, 'Power lines, roads, reservoirs and canals once carried everyday life.'],
-           [21, 'At Zaporizhzhia Nuclear Power Plant (ZNPP), each has been turned into an instrument of power: cut, drained, fortified, held hostage.']],
+    more: [[24.5, 'Power lines, roads, reservoirs and canals once carried everyday life.'],
+           [30, 'At Zaporizhzhia Nuclear Power Plant (ZNPP), each has been turned into an instrument of power: cut, drained, fortified, held hostage.']],
+    // the treaty itself, over the dimmed map, while the opening subtitle says what it says; {…} = highlighted
+    // (text: ICRC IHL Databases, AP I Art. 56, checked 15 Dec 2026; […] marks text left out)
+    doc: {
+      t0: 0.6, t1: 10.8, hl: [2.2, 5.4], sweep: 1.8,
+      head: 'Protocol Additional to the Geneva Conventions of 12 August 1949, and relating to the Protection of Victims of International Armed Conflicts (Protocol I), 8 June 1977',
+      title: 'Article 56 — Protection of works and installations containing dangerous forces',
+      paras: [
+        '1. {Works or installations containing dangerous forces, namely dams, dykes and nuclear electrical generating stations, shall not be made the object of attack}, even where these objects are military objectives, if such attack may cause the release of dangerous forces and consequent severe losses among the civilian population. […]',
+        '2.–4. […]',
+        '5. {The Parties to the conflict shall endeavour to avoid locating any military objectives in the vicinity of the works or installations mentioned in paragraph 1.} Nevertheless, installations erected for the sole purpose of defending the protected works or installations from attack are permissible […]',
+        '6. […]',
+        '7. In order to facilitate the identification of the objects protected by this article, the Parties to the conflict may mark them with a special sign consisting of a group of three bright orange circles placed on the same axis […]',
+      ],
+      source: 'Text: ICRC, IHL Databases · […] text left out',
+    },
     layers: { s2024: 0.9, hillshade: 0.35, plant: 1, grid: 0.8, gridflow: 0.6, roads: 0.7, routes: 0.8, rail: 0.6,
       reservoir: 0.5, water: 1, fort: 1, frontline: 0.7 },
     routeKinds: ['diesel', 'crew-ua', 'crew-ru'],
     cam: [
       at(0, C.hostageEnd),
-      { t: 9, c: [33.98, 47.18], z: 8.1, p: 48, b: 15, e: 'io' },      // dam and plant in one view
-      { t: 16.5, c: [34.1, 47.25], z: 8.4, p: 52, b: 35, e: 'lin' },
-      { t: 25.5, c: [34.55, 47.52], z: 10.2, p: 60, b: 330, e: 'io' },   // down to the plant
-      at(32, C.lawEnd, 'io'),
+      { t: 10, c: [34.17, 47.71], z: 7.72, p: 46, b: 3, e: 'io' },    // a slow drift while the treaty is read
+      { t: 18, c: [33.98, 47.18], z: 8.1, p: 48, b: 15, e: 'io' },     // dam and plant in one view
+      { t: 25.5, c: [34.1, 47.25], z: 8.4, p: 52, b: 35, e: 'lin' },
+      { t: 34.5, c: [34.55, 47.52], z: 10.2, p: 60, b: 330, e: 'io' },   // down to the plant
+      at(41, C.lawEnd, 'io'),
     ],
     callouts: [
-      { t: 4, d: 12.5, ll: [33.37, 46.778], title: 'Kakhovka dam', sub: 'Destroyed 6 June 2023 · AP I Art. 56', h: 90, side: 'l' },
-      { t: 5, d: 11.5, ll: P.znpp, title: 'Zaporizhzhia NPP', sub: 'Occupied since March 2022 · AP I Art. 56(5)', h: 110, side: 'r' },
-      { t: 27, d: 4.5, ll: P.crossing, title: 'Cut', sub: 'Power lines', h: 70, side: 'r' },
-      { t: 28, d: 3.5, ll: [34.33, 47.45], title: 'Drained', sub: 'Kakhovka reservoir', h: 60, side: 'l' },
-      { t: 29, d: 2.5, ll: [34.5258, 47.5186], title: 'Fortified', sub: 'Trenches and positions', h: 110, side: 'l' },
-      { t: 30, d: 2, ll: P.znpp, title: 'Held hostage', sub: 'Zaporizhzhia NPP', h: 230 },   // above 'Cut' (labels are 18 px, per the studio layout)
+      { t: 13, d: 12.5, ll: [33.37, 46.778], title: 'Kakhovka dam', sub: 'Destroyed 6 June 2023 · AP I Art. 56', h: 90, side: 'l' },
+      { t: 14, d: 11.5, ll: P.znpp, title: 'Zaporizhzhia NPP', sub: 'Occupied since March 2022 · AP I Art. 56(5)', h: 110, side: 'r' },
+      { t: 36, d: 4.5, ll: P.crossing, title: 'Cut', sub: 'Power lines', h: 70, side: 'r' },
+      { t: 37, d: 3.5, ll: [34.33, 47.45], title: 'Drained', sub: 'Kakhovka reservoir', h: 60, side: 'l' },
+      { t: 38, d: 2.5, ll: [34.5258, 47.5186], title: 'Fortified', sub: 'Trenches and positions', h: 110, side: 'l' },
+      { t: 39, d: 2, ll: P.znpp, title: 'Held hostage', sub: 'Zaporizhzhia NPP', h: 230 },   // above 'Cut' (labels are 18 px, per the studio layout)
     ],
-    sources: 'Additional Protocol I to the Geneva Conventions (1977), Art. 56 · Imagery: Sentinel-2 cloudless 2024, EOX · Lines, roads, rail: OpenStreetMap',
+    sources: 'Additional Protocol I to the Geneva Conventions (1977), Art. 56 (text: ICRC IHL Databases) · Imagery: Sentinel-2 cloudless 2024, EOX · Lines, roads, rail: OpenStreetMap',
     credit: 'AP I Art. 56 · Sentinel-2 2024, EOX · OpenStreetMap',   // short line for the bottom-left credits
   },
   /* 01 ─────────────────────────────────────────── */

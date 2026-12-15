@@ -4,6 +4,7 @@ Run from this folder:
   python3 build_audio.py --engine kokoro                    # local open-source voice (default: bm_george)
   python3 build_audio.py --engine elevenlabs                # ElevenLabs (needs ELEVENLABS_API_KEY)
   python3 build_audio.py --engine say --voice "Jamie (Premium)"   # built-in macOS voice
+  python3 build_audio.py --backing-only                     # no voice: backing.m4a, the film's default sound (re-run after retiming)
 Reads ../story.js (via node) so clips stay in sync with the film clock.
 Writes narration.wav (voice only), backing.wav (music only), soundtrack.wav and soundtrack.m4a (mix — the
 file the film plays), soundtrack-<engine>.m4a (kept per engine for comparison) and cues.json.
@@ -32,6 +33,8 @@ ap.add_argument("--speed", type=float, default=0.95)      # kokoro speed
 ap.add_argument("--model", default="eleven_multilingual_v2")  # elevenlabs model
 ap.add_argument("--music-db", type=float, default=-17)    # backing level under silence
 ap.add_argument("--duck-db", type=float, default=-8)      # extra reduction while the voice speaks
+ap.add_argument("--backing-only", action="store_true")    # no voice: writes backing.wav and backing.m4a only (the film's default sound)
+ap.add_argument("--backing-db", type=float, default=-12)  # level of backing.m4a, peak dBFS
 args = ap.parse_args()
 DEFAULT_VOICE = {"say": "Daniel", "kokoro": "bm_george", "elevenlabs": "daniel"}
 VOICE = args.voice or DEFAULT_VOICE[args.engine]
@@ -118,7 +121,7 @@ def tts(text):
 voice = np.zeros(N, np.float32)
 cues = []
 print(f"engine {args.engine} · voice {VOICE}")
-if True:
+if not args.backing_only:
     for s in scenes:
         if not s["vo"]: continue
         lead = 5.6 if s["chapter"] else 1.6              # wait for the chapter card, as the captions do
@@ -143,7 +146,7 @@ t = np.arange(N) / SR
 rng = np.random.default_rng(7)
 A1 = 55.0
 # per-chapter root (semitones from A1) and colour; changes crossfade over 4 s
-MOOD = {"kyiv": (0, "m"), "hostage": (-2, "m"), "lifeline": (3, "M"), "occupation": (1, "m"), "draw": (0, "m"),
+MOOD = {"kyiv": (0, "m"), "hostage": (-2, "m"), "law": (-3, "m"), "lifeline": (3, "M"), "occupation": (1, "m"), "draw": (0, "m"),
         "water": (-2, "m"), "notyet": (-4, "m"), "repair": (-5, "m"), "dependency": (-2, "m"), "supply": (-5, "m"),
         "frontier": (-7, "m"), "winter": (-4, "m"), "end": (-7, "m")}
 music = np.zeros(N, np.float32)
@@ -179,7 +182,9 @@ start = {s["id"]: s["start"] for s in scenes}
 _k = json.loads(subprocess.check_output(["node", "-e", "global.window={};require('vm').runInThisContext(require('fs').readFileSync('../story.js','utf8'));"
       "console.log(JSON.stringify(window.STORY.scenes.find(s=>s.id==='kyiv').dim||{}))"], cwd=HERE))
 boom(start["kyiv"] + _k.get("t0", 16.0), 0.9)   # Kyiv goes dark (follows the dim timing in story.js)
-boom(start["hostage"] + 15.0, 1.0)       # title
+_law = json.loads(subprocess.check_output(["node", "-e", "global.window={};require('vm').runInThisContext(require('fs').readFileSync('../story.js','utf8'));"
+      "console.log(JSON.stringify((window.STORY.scenes.find(s=>s.id==='law')||{}).doc||{}))"], cwd=HERE))
+if "law" in start and _law.get("hl"): boom(start["law"] + _law["hl"][0], 0.8)   # the treaty's first highlight (story.js law.doc)
 for sid in ("occupation", "repair", "supply", "frontier"):
     boom(start[sid] + 0.5, 0.6)
 
@@ -210,6 +215,10 @@ def write(path, x, stereo=True):
     with wave.open(str(path), "wb") as w:
         w.setnchannels(2 if stereo else 1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(x16.tobytes())
 
+if args.backing_only:   # the film's default sound: backing alone, mono AAC (the drone is low-passed at 900 Hz, so 96 kb/s is plenty)
+    write(HERE / "backing.wav", music * 10 ** (args.backing_db / 20), stereo=False)
+    subprocess.run(["afconvert", "-f", "m4af", "-d", "aac", "-b", "96000", str(HERE / "backing.wav"), str(HERE / "backing.m4a")], check=True)
+    print("wrote backing.wav, backing.m4a · total", TOTAL, "s"); raise SystemExit
 write(HERE / "narration.wav", voice * 0.95)
 write(HERE / "backing.wav", music * 10 ** (args.music_db / 20))
 write(HERE / "soundtrack.wav", mix)

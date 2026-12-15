@@ -324,7 +324,9 @@ function buildCallouts(sc) {
   markers.forEach(m => m.mk.remove()); markers = [];
   (sc.callouts || []).forEach((c, i) => {
     const el = document.createElement('div'); el.className = `co ${c.side || 'c'}`;
-    el.innerHTML = `<div class="stem" data-h="${c.h || 60}"></div><div class="dot"></div><div class="lab" style="bottom:${c.h || 60}px"><b>${c.title}</b>${c.sub ? `<small>${c.sub}</small>` : ''}</div>`;
+    // img: a document (an article's masthead, headline and date) shown above the label, w units wide
+    const art = c.img ? `<img class="art" src="${c.img}" alt="" style="width:calc(${c.w || 330} * var(--u))">` : '';
+    el.innerHTML = `<div class="stem" data-h="${c.h || 60}"></div><div class="dot"></div><div class="lab${c.img ? ' doc' : ''}" style="bottom:${c.h || 60}px">${art}<b>${c.title}</b>${c.sub ? `<small>${c.sub}</small>` : ''}</div>`;
     const mk = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(c.ll).addTo(map);
     markers.push({ c, el, stem: el.querySelector('.stem'), lab: el.querySelector('.lab'), dot: el.querySelector('.dot'), on: false, dim: false, mk });
   });
@@ -436,6 +438,23 @@ function updateTrucks(dt, zoom) {
 const dashSeq = [[0,4,3],[0.5,4,2.5],[1,4,2],[1.5,4,1.5],[2,4,1],[2.5,4,0.5],[3,4,0],[0,0.5,3,3.5],[0,1,3,3],[0,1.5,3,2.5],[0,2,3,2],[0,2.5,3,1.5],[0,3,3,1],[0,3.5,3,0.5]];
 let dashStep = -1;
 
+/* ---------- treaty page (story.js `doc`) ---------- */
+function buildDoc(sc) {
+  const el = $('#doc'), d = sc.doc; el.hidden = !d; el.style.opacity = 0; if (!d) return;
+  let k = 0;
+  el.innerHTML = `<div class="hd"><span>${esc(d.head)}</span><span class="sign" title="Art. 56(7): three bright orange circles"><i></i><i></i><i></i></span></div>
+    <h3>${esc(d.title)}</h3>${d.paras.map(p => `<p>${esc(p).replace(/\{(.*?)\}/g, (m, t) => `<mark data-k="${k++}">${t}</mark>`)}</p>`).join('')}
+    ${d.source ? `<div class="src">${esc(d.source)}</div>` : ''}`;
+}
+// fade, highlight sweeps (each mark k from hl[k] over `sweep` s) and the rest of the page dimming once the first one starts → 0..1 (map dim)
+function updateDoc(sc, tl) {
+  const d = sc.doc; if (!d) return 0;
+  const el = $('#doc'), v = ease.io(clamp((tl - d.t0) / 0.8, 0, 1) * clamp((d.t1 - tl) / 0.8, 0, 1));
+  el.style.opacity = v;
+  el.style.setProperty('--dim', ease.io(clamp((tl - d.hl[0]) / 0.8, 0, 1)));
+  el.querySelectorAll('mark').forEach(m => { const t0 = d.hl[+m.dataset.k] ?? Infinity; m.style.setProperty('--p', ease.io(clamp((tl - t0) / (d.sweep || 1.8), 0, 1))); });
+  return v;
+}
 /* ---------- legend + chart (land change) ---------- */
 // the land-change colour ramp, shown as the last section of the legend while its overlay is up
 const LEG = {
@@ -593,7 +612,7 @@ const chunkCache = new Map();
 const chunksOf = t => { if (!chunkCache.has(t)) chunkCache.set(t, chunkLine(t)); return chunkCache.get(t); };
 function subAt(sc, tl) {
   if (!sc.vo) return '';
-  const lines = [[sc.chapter && ST.chapterCards ? 5.6 : 1.6, sc.vo], ...(sc.more || [])];
+  const lines = [[sc.capFrom ?? (sc.chapter && ST.chapterCards ? 5.6 : 1.6), sc.vo], ...(sc.more || [])];
   let k = 0; lines.forEach(([t], i) => { if (tl >= t) k = i; });
   const [t0, text] = lines[k], ch = chunksOf(text);
   if (ch.length === 1) return ch[0];
@@ -675,7 +694,7 @@ function startIntro() {
 // the title ends by itself only if the browser will let the narration play; otherwise it waits for a click or key
 function autoEndIntro() {
   if (intro !== 1) return;
-  if (!soundOn) { endIntro(); return; }
+  if (!SOUND) { endIntro(); return; }
   snd.play().then(() => { snd.pause(); endIntro(); }).catch(soundBlocked);
 }
 function endIntro() {
@@ -804,6 +823,7 @@ function enter(i, snap) {
   Object.entries(show).forEach(([id, v]) => { $('#' + id).style.display = v ? '' : 'none'; });
   $('#pdata').classList.toggle('on', Object.values(show).some(Boolean));
   if (show.timeline) buildTimeline();
+  buildDoc(sc);
   if (location.hash.slice(1) !== sc.id) history.replaceState(null, '', location.pathname + location.search + '#' + sc.id);
   schedulePrefetch(i);
 }
@@ -835,6 +855,14 @@ function render(dt) {
   if (sc.stamps) { let s = sc.stamps[0][1]; sc.stamps.forEach(([t, v]) => { if (tl >= t) s = v; }); setStamp(s, 'ZAPORIZHZHIA NPP · 47.51°N 34.59°E'); }
   if (sc.imagerySwap) { const s = sc.imagerySwap, u = clamp((tl - s.t0) / (s.t1 - s.t0), 0, 1); force(s.from, 1 - u); force(s.to, u); }
   if (sc.dim && !(sc.imagerySwap && sc.imagerySwap.to === (sc.dim.layer || 'lights') && tl < sc.dim.t0)) { const u = ease.io(clamp((tl - sc.dim.t0) / (sc.dim.t1 - sc.dim.t0), 0, 1)); force(sc.dim.layer || 'lights', lerp(sc.dim.from, sc.dim.to, u)); }
+  // layerKeys: {layer: [[t, k], ...]} scales a layer's value over the scene (eased between keys), on top of layers / dim
+  if (sc.layerKeys) Object.entries(sc.layerKeys).forEach(([name, keys]) => {
+    if (!L[name]) return;
+    let k = keys[keys.length - 1][1];
+    for (let j = 0; j < keys.length; j++) if (tl < keys[j][0]) { k = j === 0 ? keys[0][1] : lerp(keys[j - 1][1], keys[j][1], ease.io((tl - keys[j - 1][0]) / (keys[j][0] - keys[j - 1][0]))); break; }
+    const dimmed = sc.dim && (sc.dim.layer || 'lights') === name;
+    force(name, (dimmed ? L[name].tgt : (sc.layers[name] || 0)) * k);
+  });
   if (sc.id === 'repair') updateRepair(sc, tl);
   if (sc.counter) { const k = sc.counter, n = Math.round(k.n * ease.out(clamp((tl - k.t0) / (k.t1 - k.t0), 0, 1))); $('#counter .v').textContent = n; $('#counter .k').textContent = k.label; $('#counter .note').textContent = k.note || '';
     $('#counter').style.opacity = clamp((tl - k.t0 + 1) / 1.5, 0, 1) * (isRec() ? clamp((sc.dur - tl) / 1.5, 0, 1) : 1); } // slides hold at the end, so no fade-out
@@ -876,12 +904,13 @@ function render(dt) {
   $('#title .cr').textContent = sc.endCard ? 'Sources · ' + CREDITS : 'GSAPP · Advanced V Studio · Fall 2026';
   // loop seam (record mode): fade the last scene to black, and the first one up from it
   $('#black').style.opacity = !isRec() ? 0 : sc.fadeOut ? ease.io(clamp((tl - sc.fadeOut[0]) / (sc.fadeOut[1] - sc.fadeOut[0]), 0, 1)) : i === 0 ? 1 - ease.io(clamp(tl / 2.5, 0, 1)) : 0;
-  $('#dimmer').style.opacity = isRec() && sc.endCard && tl > (sc.capUntil || 13) ? 0.45 : 0;
+  const docV = updateDoc(sc, tl);
+  $('#dimmer').style.opacity = isRec() && sc.endCard && tl > (sc.capUntil || 13) ? 0.45 : 0.5 * docV;
   $('#title').classList.toggle('on', !!tOn);
   $('#title .st').textContent = sc.endCard ? 'Slow violence · energy · water · territory' : 'The militarization of energy infrastructure · Zaporizhzhia NPP';
   document.body.classList.toggle('tl', L.timeline.cur > 0.5);
   const capTxt = subAt(sc, tl); if ($('#cap').textContent !== capTxt) $('#cap').textContent = capTxt;
-  $('#cap').classList.toggle('on', capOn && !!sc.vo && tl > 1.5 && tl < (sc.capUntil || sc.dur - 0.4) && !chapterCard);
+  $('#cap').classList.toggle('on', capOn && !!sc.vo && tl > (sc.capFrom ?? 1.5) && tl < (sc.capUntil || sc.dur - 0.4) && !chapterCard);
   $('#scrub .fill').style.width = (clamp(tl / sc.dur, 0, 1) * 100) + '%';
   $('#bNext').classList.toggle('ready', held);
 }
@@ -913,18 +942,20 @@ const ICON = {
   mute: '<svg viewBox="0 0 12 12"><path class="f" d="M1.5 4.5h2l3-2.5v8l-3-2.5h-2z"/><path d="M8 4.3l3 3.4M11 4.3l-3 3.4"/></svg>',
 };
 /* soundtrack: narration + drone, kept in step with the film clock */
-// the essay is silent (subtitles only); ?sound brings the old voice-over back
-const SOUND = qs.has('sound');
-const snd = $('#snd'); let soundOn = SOUND;
+// the essay has no voice (subtitles only): by default it plays a low synthesized backing (audio/backing.m4a, built by
+// audio/build_audio.py --backing-only); ?mute turns it off, ?sound brings the old voice-over back instead
+const SOUND = qs.has('sound'), BACKING = !SOUND && !qs.has('mute');
+const snd = $('#snd'); let soundOn = SOUND || BACKING;
+if (BACKING) snd.setAttribute('src', 'audio/backing.m4a');
 // load it into memory so it can seek on any server (python's http.server has no byte ranges)
 // (started a couple of seconds after the map loads, at low priority, so the first slide's tiles go first)
 const loadSound = () => fetch(snd.getAttribute('src'), { priority: 'low' }).then(r => r.ok ? r.blob() : Promise.reject()).then(b => { const t = snd.currentTime; snd.src = URL.createObjectURL(b); snd.addEventListener('loadedmetadata', () => { try { snd.currentTime = T || t; } catch (e) {} if (playing && soundOn && !intro) snd.play().catch(soundBlocked); }, { once: true }); }).catch(() => {});
 // browsers refuse sound until the viewer clicks or presses a key: hold the film (and say so) until they do
 let needTap = false;
-function soundBlocked(e) { if (e && e.name === 'NotAllowedError') { needTap = true; document.body.classList.add('needtap'); } }
+function soundBlocked(e) { if (e && e.name === 'NotAllowedError' && SOUND) { needTap = true; document.body.classList.add('needtap'); } }   // the backing alone doesn't hold the film: it joins at the first click or key
 function unblock() { if (!needTap) return; needTap = false; document.body.classList.remove('needtap'); syncSound(); }
 function syncSound() { if (!soundOn || intro) { snd.pause(); return; } try { snd.currentTime = T; } catch (e) {} if (playing) snd.play().then(() => { needTap = false; document.body.classList.remove('needtap'); }).catch(soundBlocked); else snd.pause(); }
-function setSound(v) { soundOn = v; if (!v) { needTap = false; document.body.classList.remove('needtap'); } $('#bSnd').innerHTML = ICON[v ? 'snd' : 'mute']; $('#bSnd').setAttribute('aria-label', v ? 'Mute narration' : 'Unmute narration'); $('#bSnd').classList.toggle('off', !v); syncSound(); }
+function setSound(v) { soundOn = v; if (!v) { needTap = false; document.body.classList.remove('needtap'); } $('#bSnd').innerHTML = ICON[v ? 'snd' : 'mute']; $('#bSnd').setAttribute('aria-label', v ? (SOUND ? 'Mute narration' : 'Mute sound') : (SOUND ? 'Unmute narration' : 'Unmute sound')); $('#bSnd').classList.toggle('off', !v); syncSound(); }
 function setPlay(v) {
   playing = v; if (v) held = false; syncSound();
   const k = v ? 'pause' : held ? 'replay' : 'play';
@@ -968,6 +999,7 @@ addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (intro) { if (intro === 1 && !['r', 'R', 'f', 'F'].includes(e.key)) { e.preventDefault(); needTap = false; document.body.classList.remove('needtap'); endIntro(); return; } if (intro === 2) return; }
   if (needTap) { unblock(); if (e.key === ' ') { e.preventDefault(); return; } }
+  else if (playing && soundOn && snd.paused) syncSound();   // browsers only allow sound after a click or key
   const onBtn = e.target.closest && e.target.closest('button,a');
   if (onBtn && (e.key === 'Enter' || e.key === ' ')) return; // focused controls activate normally
   switch (e.key) {
@@ -977,7 +1009,7 @@ addEventListener('keydown', e => {
     case 'Home': go(FIRST); break;
     case 'End': go(N - 1); break;
     case 'Escape': toggleMenu(false); break;
-    case 'm': case 'M': if (SOUND) setSound(!soundOn); break;
+    case 'm': case 'M': if (SOUND || BACKING) setSound(!soundOn); break;
     case 'l': case 'L': toggleMenu(); break;
     case 'a': case 'A': setAuto(!auto); break;
     case 'c': case 'C': capOn = !capOn; break;
@@ -1023,8 +1055,8 @@ map.on('load', async () => {
   const deep = hi >= FIRST || qs.has('t') || qs.has('scene');
   if (!deep && !isRec()) startIntro(); else document.body.classList.remove('intro');
   setSound(soundOn);
-  $('#bSnd').hidden = !SOUND;
-  if (SOUND) setTimeout(loadSound, 2500);
+  $('#bSnd').hidden = !(SOUND || BACKING);
+  if (SOUND || BACKING) setTimeout(loadSound, 2500);
   requestAnimationFrame(loop);
 });
 // test hook: render a given time without playing
