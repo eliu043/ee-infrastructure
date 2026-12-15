@@ -28,35 +28,32 @@ ST.scenes.forEach(s => { s.start = acc; acc += s.dur; if (s.dates) s.dm = dateMa
 const TOTAL = acc;
 
 /* ---------- tile loading ----------
-   Imagery tiles go through `tile://<source>/z/x/y`: one in-memory cache shared by MapLibre and the prefetcher below
-   (the tile servers' HTTP caching doesn't reliably serve a second request, so warming the browser cache doesn't help).
-   A tile MapLibre gives up on mid-flight (the camera moved on) still lands in the cache for the next pass; failed
-   tiles are retried. Terrain tiles have the same treatment in flatten.js. */
-const TPL = {};   // source id → real URL template
+   Imagery tiles go through `tile://<source>/z/x/y`: one in-memory cache shared by MapLibre and the prefetcher below.
+   Behind it, tiles.js spreads requests over each server's hostnames, keeps every tile on disk (Cache Storage) for the
+   next load or the next pass of the loop, and retries failures. A tile MapLibre gives up on mid-flight (the camera
+   moved on) still lands in the cache. Terrain tiles have the same treatment in flatten.js. */
+const TPL = {};   // source id → URL template(s) on the real server (several: equivalent hostnames, see tiles.js)
 const TILES = (() => {
-  const cache = new Map(), MAX = 1400;   // url → Promise<ArrayBuffer> (≈ 40 MB of JPEG/PNG at most)
-  async function load(url) {
-    for (let k = 0; ; k++) {
-      try { const r = await fetch(url, { credentials: 'omit' }); if (r.ok) return r.arrayBuffer(); if (r.status < 500 || k >= 2) throw new Error(`HTTP ${r.status}`); }
-      catch (e) { if (k >= 2) throw e; }
-      await new Promise(res => setTimeout(res, 400 * (k + 1)));
-    }
-  }
-  function get(url) {
+  const cache = new Map(), MAX = 2500;   // url → Promise<ArrayBuffer> (≈ 70 MB of JPEG/PNG at most; the disk keeps the rest)
+  function get(url, priority) {
     let p = cache.get(url);
     if (p) { cache.delete(url); cache.set(url, p); return p; }
-    p = load(url); cache.set(url, p); p.catch(() => cache.delete(url));
+    p = TileNet.get(url, priority); cache.set(url, p);
+    p.catch(e => { if (!(e.status < 500)) cache.delete(url); });   // a tile the server doesn't have (4xx) isn't asked for again
     if (cache.size > MAX) cache.delete(cache.keys().next().value);
     return p;
   }
   maplibregl.addProtocol('tile', async params => {
-    const [id, z, x, y] = params.url.slice(7).split('/');
-    const data = await get(TPL[id].replace('{z}', z).replace('{x}', x).replace('{y}', y));
+    const [id, z, x, y] = params.url.slice(7).split('/').map((v, i) => i ? +v : v);
+    const data = await get(TileNet.url(TPL[id], z, x, y), 'high');
     return { data: data.slice(0) };
   });
   return { get, has: url => cache.has(url) };
 })();
-const cached = (id, src) => { TPL[id] = src.tiles[0]; return { ...src, tiles: [`tile://${id}/{z}/{x}/{y}`] }; };
+const cached = (id, src) => { TPL[id] = src.tiles; return { ...src, tiles: [`tile://${id}/{z}/{x}/{y}`] }; };
+// MapLibre loads at most 16 image tiles at once, imagery and terrain together; with the hostnames above (and EOX and
+// NASA on HTTP/2) the servers take far more, so a fresh view fills in a fraction of the time
+if (maplibregl.setMaxParallelImageRequests) maplibregl.setMaxParallelImageRequests(48);
 
 /* ---------- map ---------- */
 const s2 = y => ({ type: 'raster', tileSize: 256, maxzoom: 15, attribution: `Sentinel-2 cloudless ${y} by <a href="https://s2maps.eu">EOX IT Services GmbH</a> (contains modified Copernicus Sentinel data ${y})`,
@@ -74,7 +71,8 @@ const map = new maplibregl.Map({
     version: 8,
     sources: {
       s2021: cached('s2021', s2(2021)), s2023: cached('s2023', s2(2023)), s2024: cached('s2024', s2(2024)), s2025: cached('s2025', s2(2025)),
-      esri: cached('esri', { type: 'raster', tileSize: 256, maxzoom: 18, tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], attribution: 'Imagery © Esri, Maxar, Earthstar Geographics' }),
+      esri: cached('esri', { type: 'raster', tileSize: 256, maxzoom: 18, attribution: 'Imagery © Esri, Maxar, Earthstar Geographics',
+        tiles: ['server', 'services'].map(h => `https://${h}.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}`) }),   // two hostnames, same tiles
       lights: cached('lights', { type: 'raster', tileSize: 256, maxzoom: 8, tiles: ['https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png'], attribution: 'NASA Black Marble 2016 / GIBS' }),
       ...(window.STORY.nightLights ? { eeLights: (b => ({ type: 'image', url: window.STORY.nightLights.url,
         coordinates: [[b[0], b[3]], [b[2], b[3]], [b[2], b[1]], [b[0], b[1]]] }))(window.STORY.nightLights.bounds) } : {}),
@@ -130,8 +128,9 @@ const stackFC = FC(stacks.map(s => ({ type: 'Feature', id: s.id, properties: { w
 /* ---------- logical layers (opacity tweened) ---------- */
 let lineState = { 'Dniprovska 750 kV': 1, 'Ferosplavna-1 330 kV': 1 };
 const L = {}; // name → {cur, tgt, set(v)}
-const pp = (id, prop, k = 1) => v => map.setPaintProperty(id, prop, v * k);
-function reg(name, ...setters) { L[name] = { cur: 0, tgt: 0, set: v => setters.forEach(s => s(v)) }; }
+const pp = (id, prop, k = 1) => Object.assign(v => map.setPaintProperty(id, prop, v * k), { layer: id });
+// a logical layer: its opacity setters, and the map layers it draws (so they can be switched off while it's unused)
+function reg(name, ...setters) { L[name] = { cur: 0, tgt: 0, set: v => setters.forEach(s => s(v)), ids: [...new Set(setters.map(s => s.layer).filter(Boolean))] }; }
 function znppPaint() {
   const v = L.znpp ? L.znpp.cur : 0;
   const m = k => ['match', ['get', 'line'], 'Dniprovska 750 kV', lineState['Dniprovska 750 kV'] * v * k, lineState['Ferosplavna-1 330 kV'] * v * k];
@@ -169,12 +168,15 @@ function buildLayers() {
   if (window.PL_BANKS) map.addSource('banks', { type: 'geojson', data: window.PL_BANKS });
   map.addSource('ucdp', { type: 'geojson', data: D.ucdp });
   map.addSource('stacks', { type: 'geojson', data: stackFC });
-  map.addSource('particles', { type: 'geojson', data: FC([]) });
+  // the power-flow particles and the convoys move every frame, and each setData re-cuts every tile of the source in
+  // MapLibre's workers (where the terrain tiles are prepared too). Cut at zoom 10 (a few metres' precision) and drawn
+  // larger from there, a frame's update is a handful of tiles instead of thirty-odd.
+  map.addSource('particles', { type: 'geojson', data: FC([]), maxzoom: 10 });
   map.addSource('plant', { type: 'geojson', data: FC([{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: P.znpp } }]) });
   map.addSource('proposed', { type: 'geojson', data: proposedLine });
   map.addSource('roads', { type: 'geojson', data: D.roads || FC([]) });
   map.addSource('routes', { type: 'geojson', data: D.routes || FC([]) });
-  map.addSource('trucks', { type: 'geojson', data: FC([]) });
+  map.addSource('trucks', { type: 'geojson', data: FC([]), maxzoom: 10 });
   map.addSource('water', { type: 'geojson', data: D.water || FC([]) });
   map.addSource('railMain', { type: 'geojson', data: D.railMain || FC([]) });
   map.addSource('railDisused', { type: 'geojson', data: D.railDisused || FC([]) });
@@ -258,7 +260,7 @@ function buildLayers() {
   if (window.PL_BANKS) ['occ', 'ua'].forEach(k => reg('bank_' + k, pp(`bank-${k}-fill`, 'fill-opacity', 0.2), pp(`bank-${k}-glow`, 'line-opacity', 0.45), pp(`bank-${k}-line`, 'line-opacity', 0.95)));
   reg('grid', pp('grid-glow', 'line-opacity', 0.35), pp('grid-core', 'line-opacity', 0.9));
   reg('gridflow', pp('grid-flow', 'line-opacity', 0.75));
-  reg('znpp', znppPaint);
+  reg('znpp', znppPaint); L.znpp.ids = ['znpp-glow', 'znpp-core', 'znpp-dead'];
   reg('particles', pp('particles', 'circle-opacity'));
   reg('zones', pp('zones-line', 'line-opacity', 1), pp('zones-fill', 'fill-opacity', 1));
   L.zones.set = v => { map.setPaintProperty('zones-line', 'line-opacity', ['*', 0.9 * v, ['min', 1, ['coalesce', ['feature-state', 'f'], 0]]]); map.setPaintProperty('zones-fill', 'fill-opacity', ['*', 0.35 * v, ['coalesce', ['feature-state', 'f'], 0]]); };
@@ -267,15 +269,16 @@ function buildLayers() {
   reg('railDisused', pp('rail-disused', 'line-opacity'));
   reg('supplyEvents', pp('supply-events', 'circle-opacity', 0.9), pp('supply-events', 'circle-stroke-opacity', 0.9));
   reg('fort', pp('fort-line-glow', 'line-opacity', 0.5), pp('fort-line', 'line-opacity'), pp('fort-pt', 'circle-stroke-opacity'), pp('fort-pt-dot', 'circle-opacity'));
-  ['ndvi-2021', 'ndvi-2025', 'ndvi-change', 'ndmi-change'].forEach(k => reg('lc:' + k, v => map.getLayer('lc-' + k) && map.setPaintProperty('lc-' + k, 'raster-opacity', v * 0.92)));
-  reg('lclegend', domOp('#lclegend')); reg('chart', domOp('#chart'));
+  ['ndvi-2021', 'ndvi-2025', 'ndvi-change', 'ndmi-change'].forEach(k => { reg('lc:' + k, v => map.getLayer('lc-' + k) && map.setPaintProperty('lc-' + k, 'raster-opacity', v * 0.92)); if (map.getLayer('lc-' + k)) L['lc:' + k].ids = ['lc-' + k]; });
+  reg('lclegend', v => { const el = $('#lclegend'), d = v > 0.01 ? '' : 'none'; el.style.opacity = v; if (el.style.display !== d) { el.style.display = d; legendEmpty(); } });
+  reg('chart', domOp('#chart'));
   reg('wells', pp('wells-zone', 'fill-opacity', 0.35), pp('wells-zone-line', 'line-opacity', 0.9), pp('spray-ponds', 'fill-opacity', 0.45),
     pp('well-cand', 'circle-stroke-opacity'), pp('well-cand-dot', 'circle-opacity'));
   reg('water', pp('water-fill', 'fill-opacity', 0.22), pp('water-line', 'line-opacity', 0.9));
   reg('roads', pp('roads', 'line-opacity', 0.65));
   reg('routes', pp('routes-glow', 'line-opacity', 0.45), pp('routes', 'line-opacity', 1));
   reg('trucks', pp('trucks', 'circle-opacity'), pp('trucks', 'circle-stroke-opacity'));
-  reg('ucdp', pp('ucdp', 'circle-opacity', 0.9), pp('ucdp', 'circle-stroke-opacity', 0.9), pp('stacks', 'fill-extrusion-opacity', 0.85));
+  reg('ucdp', pp('ucdp', 'circle-opacity', 0.9), pp('ucdp', 'circle-stroke-opacity', 0.9), pp('stacks', 'fill-extrusion-opacity', 0.85)); L.ucdp.ids.push('ucdp-glow');
   reg('plant', pp('plant-ring', 'circle-stroke-opacity'), pp('plant-dot', 'circle-opacity'));
   // the plant's massing model (plant3d.js: three.js custom layer, models/znpp.glb); fades out by itself when wide
   if (window.PlantModel) map.addLayer(PlantModel.layer);
@@ -311,7 +314,7 @@ function buildCallouts(sc) {
   markers.forEach(m => m.mk.remove()); markers = [];
   (sc.callouts || []).forEach((c, i) => {
     const el = document.createElement('div'); el.className = `co ${c.side || 'c'}`;
-    el.innerHTML = `<div class="stem" data-h="${c.h || 60}"></div><div class="dot"></div><div class="lab" style="bottom:${c.h || 60}px"><span class="i">${String(i + 1).padStart(2, '0')}</span><b>${c.title}</b>${c.sub ? `<small>${c.sub}</small>` : ''}</div>`;
+    el.innerHTML = `<div class="stem" data-h="${c.h || 60}"></div><div class="dot"></div><div class="lab" style="bottom:${c.h || 60}px"><b>${c.title}</b>${c.sub ? `<small>${c.sub}</small>` : ''}</div>`;
     const mk = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(c.ll).addTo(map);
     markers.push({ c, el, stem: el.querySelector('.stem'), lab: el.querySelector('.lab'), dot: el.querySelector('.dot'), on: false, dim: false, mk });
   });
@@ -392,10 +395,8 @@ function updateRepair(sc, tl) {
   const zf = {};
   events.forEach(e => { if (!e.zones.length) return; const te = sc.dm.inv(e.d); if (tl < te) return; const f = 0.3 + 1.4 * Math.exp(-(tl - te) / 1.6); e.zones.forEach(z => zf[z] = Math.max(zf[z] || 0, f)); });
   D.zones.features.forEach(f => map.setFeatureState({ source: 'zones', id: f.properties.id }, { f: zf[f.properties.id] || 0 }));
-  // loss banner (held 1.8 s of film time so one-day losses are readable)
+  // each complete loss of off-site power turns the plant's ring red (held 1.8 s of film time so one-day losses register)
   let ban = null; PW.loops.forEach(e => { const te = sc.dm.inv(dnum(e.start)); if (tl >= te && tl < te + 1.8) ban = e; });
-  $('#loss').classList.toggle('on', !!ban);
-  if (ban) { $('#loss .v').textContent = ban.n ? `#${ban.n} · ${fmtD(dnum(ban.start))}` : fmtD(dnum(ban.start)); $('#loss .s').textContent = ban.note; }
   plantAlarm = ban ? 1 : 0;
   // event log
   const passed = events.filter(e => sc.dm.inv(e.d) <= tl);
@@ -426,14 +427,17 @@ const dashSeq = [[0,4,3],[0.5,4,2.5],[1,4,2],[1.5,4,1.5],[2,4,1],[2.5,4,0.5],[3,
 let dashStep = -1;
 
 /* ---------- legend + chart (land change) ---------- */
+// the land-change colour ramp, shown as the last section of the legend while its overlay is up
 const LEG = {
-  'ndvi-2021': ['NDVI · LATE SUMMER 2021', 'bare / water', 'dense green', 'linear-gradient(90deg,#3b2a1a,#7a5a2e,#b59b5a,#d9d38a,#9fcf6a,#4caf50,#1b7a34)'],
-  'ndvi-2025': ['NDVI · LATE SUMMER 2025', 'bare / water', 'dense green', 'linear-gradient(90deg,#3b2a1a,#7a5a2e,#b59b5a,#d9d38a,#9fcf6a,#4caf50,#1b7a34)'],
-  'ndvi-change': ['VEGETATION CHANGE · 2024–26 vs 2019–22', 'less green', 'greener', 'linear-gradient(90deg,#8c2d04,#ec7014,#fdae61,#f7f7f7,#a6d96a,#41ab5d,#00441b)'],
-  'ndmi-change': ['MOISTURE (NDMI) CHANGE · 2024–26 vs 2019–22 · bed: water became land', 'drier', 'wetter', 'linear-gradient(90deg,#8c2d04,#ec7014,#fdae61,#f7f7f7,#a6d96a,#41ab5d,#00441b)'],
+  'ndvi-2021': ['Vegetation (NDVI), late summer 2021', 'bare / water', 'dense green', 'linear-gradient(90deg,#3b2a1a,#7a5a2e,#b59b5a,#d9d38a,#9fcf6a,#4caf50,#1b7a34)'],
+  'ndvi-2025': ['Vegetation (NDVI), late summer 2025', 'bare / water', 'dense green', 'linear-gradient(90deg,#3b2a1a,#7a5a2e,#b59b5a,#d9d38a,#9fcf6a,#4caf50,#1b7a34)'],
+  'ndvi-change': ['Vegetation change, 2024–26 vs 2019–22', 'less green', 'greener', 'linear-gradient(90deg,#8c2d04,#ec7014,#fdae61,#f7f7f7,#a6d96a,#41ab5d,#00441b)'],
+  'ndmi-change': ['Moisture change (NDMI), 2024–26 vs 2019–22 · on the reservoir bed, water became land', 'drier', 'wetter', 'linear-gradient(90deg,#8c2d04,#ec7014,#fdae61,#f7f7f7,#a6d96a,#41ab5d,#00441b)'],
 };
 let legKey = '';
 function setLegend(k) { if (k === legKey) return; legKey = k; const l = LEG[k]; $('#lclegend .t').textContent = l[0]; $('#lclegend .a').textContent = l[1]; $('#lclegend .b').textContent = l[2]; $('#lclegend .bar').style.background = l[3]; }
+// the legend box shows while it has anything in it
+function legendEmpty() { $('#legend').classList.toggle('none', !$('#legend .rows').childElementCount && $('#lclegend').style.display === 'none'); }
 let chartDrawn = '';
 function drawChart(c, tl) {
   const s = (D.landchange && D.landchange[c.series]) || []; if (!s.length) return;
@@ -512,8 +516,9 @@ const LEGEND = [
   ['fort', sw.dot('#ffffff', 8, true), 'Positions · bunker · store (approx.)'],
 ];
 function buildLegend(sc) {
-  $('#legend').innerHTML = LEGEND.filter(([k, , , ok]) => ((sc.layers[k] || 0) >= 0.3 || (k === 'banks' && sc.banks)) && (!ok || ok(sc)))
-    .map(([, s, l]) => `<div class="row"><span class="sw">${s}</span>${esc(l)}</div>`).join('');
+  $('#legend .rows').innerHTML = LEGEND.filter(([k, , , ok]) => ((sc.layers[k] || 0) >= 0.3 || (k === 'banks' && sc.banks)) && (!ok || ok(sc)))
+    .map(([, s, l]) => `<div class="row"><span class="sw">${s}</span><span>${esc(l)}</span></div>`).join('');
+  legendEmpty();
 }
 
 /* ---------- bottom-left credits: this slide's data source, then the base map ---------- */
@@ -610,10 +615,11 @@ function toggleMenu(v) {
   $('#panel').classList.toggle('menu', on); $('#bMenu').classList.toggle('on', on); $('#bMenu').setAttribute('aria-expanded', on);
 }
 
-/* ---------- data widgets: inside the story panel, or on the map in record mode ---------- */
+/* ---------- data widgets: inside the story panel (the slide view). The video shows no text but the subtitles, legend
+   and labels, so there they stay in the hidden panel; the legend moves to the frame's top-left corner ---------- */
 function placeData() {
-  if (isRec()) { $('#rightcol').append($('#counter'), $('#ucdpCount'), $('#log'), $('#lclegend'), $('#chart')); document.body.insertBefore($('#timeline'), $('#readout')); }
-  else $('#pdata').append($('#counter'), $('#ucdpCount'), $('#timeline'), $('#log'), $('#lclegend'), $('#chart'));
+  $('#pdata').append($('#counter'), $('#ucdpCount'), $('#timeline'), $('#log'), $('#chart'));
+  if (isRec()) document.body.insertBefore($('#legend'), $('#cap')); else $('#rightcol').prepend($('#legend'));
   buildTimeline();
 }
 
@@ -671,48 +677,76 @@ function endIntro() {
 /* ---------- which imagery loads, and prefetching ----------
    MapLibre fetches tiles for every visible layer even at opacity 0, so the five imagery layers (and the hillshade's
    copy of the terrain) all loaded all the time. A layer is now only visible while its slide uses it or it is still
-   fading. Meanwhile the prefetcher fills the tile cache along the rest of the current slide's camera path, then the
-   next slide's, then the previous one's, so Next and Back land on loaded tiles. */
+   fading, or in the last seconds before the slide that uses it (still at opacity 0, so MapLibre has its tiles ready at
+   the cut). Meanwhile the prefetcher fills the tile cache along the camera path ahead: in the slide view the rest of
+   this slide, then the next and the previous one, so Next and Back land on loaded tiles; when the film plays straight
+   through (the video) the next minute or so of the film, looping round to the start. */
 const RASTERS = ['s2021', 's2023', 's2024', 's2025', 'esri', 'lights', 'dnb20260124', 'hillshade', ...(window.STORY.nightLights ? ['eeLights'] : [])];
-function needs(sc) {
-  const n = new Set(RASTERS.filter(id => (sc.layers[id] || 0) > 0));
-  (sc.imagerySeq || []).forEach(([, l]) => n.add(l));
+// the imagery a slide shows around scene time t (t omitted: anywhere in the slide). A crossfade sequence (imagerySeq: the
+// water scene runs through five years of imagery) only needs each year from just before it fades in until the next one
+// has fully replaced it: loading all of them for the whole slide, at every camera position, was five times the tiles.
+function needs(sc, t) {
+  const q = sc.imagerySeq || [], inSeq = new Set(q.map(([, l]) => l));
+  const n = new Set(RASTERS.filter(id => (sc.layers[id] || 0) > 0 && !inSeq.has(id)));
+  q.forEach(([t0, l], k) => { const t1 = k + 1 < q.length ? q[k + 1][0] + 2 : Infinity;   // the next one takes 2 s to fade in
+    if (t == null || (t >= t0 - LEAD_IN && t <= t1)) n.add(l); });
   if (sc.imagerySwap) { n.add(sc.imagerySwap.from); n.add(sc.imagerySwap.to); }
   if (sc.dim) n.add(sc.dim.layer || 'lights');
   return n;
 }
-const visState = {};
-function updateVisibility(sc) {
-  const n = needs(sc);
+// The same goes for the data layers: a GeoJSON layer at opacity 0 still has its source cut into tiles (in MapLibre's
+// workers) at every zoom the camera passes, and with 25 sources that work queued up ahead of the terrain tiles, which
+// are prepared in the same workers. So a data layer is only visible while its slide uses it, it's fading, or the next
+// slide (in the last seconds before the cut) uses it.
+function uses(sc, name) {
+  if ((sc.layers[name] || 0) > 0) return true;
+  if (name.startsWith('bank_')) return !!(sc.banks && sc.banks[name.slice(5)]);
+  if (name === 'wells') return !!sc.wellsOn;
+  if (name.startsWith('lc:')) return !!(sc.overlaySeq && sc.overlaySeq.some(([, k]) => k === name.slice(3)));
+  return false;
+}
+const visState = {}, vecState = {};
+const LEAD_IN = 3;   // s before a cut that the next slide's layers start loading
+function updateVisibility(sc, tl) {
+  const n = needs(sc, tl), nx = sc.dur - tl < LEAD_IN ? ST.scenes[cur + 1] : null;
+  if (nx) needs(nx, 0).forEach(id => n.add(id));
   RASTERS.forEach(id => { const o = L[id], v = n.has(id) || (o && (o.cur > 0.002 || o.tgt > 0.002));
     if (visState[id] !== v) { visState[id] = v; map.setLayoutProperty(id, 'visibility', v ? 'visible' : 'none'); } });
+  Object.entries(L).forEach(([name, o]) => { if (!o.ids.length || RASTERS.includes(name)) return;
+    const v = o.cur > 0.002 || o.tgt > 0.002 || uses(sc, name) || (!!nx && uses(nx, name));
+    if (vecState[name] !== v) { vecState[name] = v; o.ids.forEach(id => map.setLayoutProperty(id, 'visibility', v ? 'visible' : 'none')); } });
 }
 const PF = { queue: [], active: 0, gen: 0, timer: 0, fetched: 0, last: 0, ms: 0 };
-// camera poses to warm, each with how soon it's likely to be needed (s): this slide from now on, then the next slide
-// from its start (the reader may press Next any time), then the previous one
+// camera poses to warm, each with how soon it's likely to be needed (s)
+const AHEAD = 75;   // s of film to warm ahead when it plays straight through
 function poses(i, tNow) {
   const out = [], add = (k, from, lead) => { const sc = ST.scenes[k]; if (!sc) return;
     const ts = new Set([from, sc.dur]); sc.cam.forEach(c => c.t >= from && ts.add(c.t));
     for (let t = Math.ceil(from / 2.5) * 2.5; t < sc.dur; t += 2.5) ts.add(t);
-    ts.forEach(t => out.push({ sc, t, due: lead + (t - from) })); };
-  add(i, tNow, 0); add(i + 1, 0, 3); add(i - 1, 0, 12);
+    ts.forEach(t => { const due = lead + (t - from); if (due <= AHEAD || k === i) out.push({ sc, t, due }); }); };
+  add(i, tNow, 0);
+  if (auto) {   // the film plays on by itself: the slides to come, in order (the video loops round to Kyiv)
+    let lead = ST.scenes[i].dur - tNow;
+    for (let j = i + 1; lead < AHEAD; j++) { if (j >= N) { if (!isRec()) break; j = 0; } if (j === i) break; add(j, 0, lead); lead += ST.scenes[j].dur; }
+  } else { add(i + 1, 0, 3); add(i - 1, 0, 12); }   // the reader may press Next any time, or Back
   return out.sort((a, b) => a.due - b.due);
 }
 // tiles a camera pose needs, for each imagery source its slide uses and the terrain (MapLibre's own coverage maths)
 function poseTiles({ sc, t }, tr, seen, out) {
   const c = cam(sc, t); tr.center = new maplibregl.LngLat(c.c[0], c.c[1]); tr.zoom = c.z; tr.pitch = c.p; tr.bearing = c.b;
   const add = (tpl, size, maxz) => tr.coveringTiles({ tileSize: size, minzoom: 0, maxzoom: maxz, roundZoom: true, terrain: map.terrain }).forEach(id => {
-    const { z, x, y } = id.canonical, u = tpl === 'dem' ? `dem/${z}/${x}/${y}` : tpl.replace('{z}', z).replace('{x}', x).replace('{y}', y);
+    const { z, x, y } = id.canonical, u = tpl === 'dem' ? `dem/${z}/${x}/${y}` : TileNet.url(tpl, z, x, y);
     if (!seen.has(u)) { seen.add(u); out.push(u); } });
-  needs(sc).forEach(id => { if (TPL[id]) add(TPL[id], 256, map.getSource(id).maxzoom); });
+  needs(sc, t).forEach(id => { if (TPL[id]) add(TPL[id], 256, map.getSource(id).maxzoom); });   // (the hillshade needs no tiles of its own: it shares the terrain's)
   add('dem', 512, 14);   // the terrain asks for its tiles a zoom level below the imagery
 }
+const fetchTile = (u, priority) => u.startsWith('dem/') ? (window.PlantFlat && PlantFlat.tile ? PlantFlat.tile(...u.slice(4).split('/').map(Number), priority) : Promise.resolve())
+                                                         : TILES.get(u, priority);
 function pumpPrefetch() {
-  const g = PF.gen, limit = map.areTilesLoaded() ? 8 : 4;   // fewer while the screen itself is still loading
+  const g = PF.gen, limit = map.areTilesLoaded() ? 16 : 4;   // fewer while the screen itself is still loading (and at low network priority)
   while (PF.active < limit && PF.queue.length) {
     const u = PF.queue.shift(); if (!u.startsWith('dem/') && TILES.has(u)) continue; PF.active++; PF.fetched++;
-    const p = u.startsWith('dem/') ? (window.PlantFlat && PlantFlat.tile ? PlantFlat.tile(...u.slice(4).split('/').map(Number)) : Promise.resolve())
-                                   : TILES.get(u);
+    const p = fetchTile(u, 'low');
     p.catch(() => {}).finally(() => { PF.active--; if (g === PF.gen) pumpPrefetch(); });
   }
   if (PF.queue.length && PF.active >= limit) { clearTimeout(PF.timer); PF.timer = setTimeout(pumpPrefetch, 250); }
@@ -744,7 +778,6 @@ function enter(i, snap) {
   Object.keys(L).forEach(k => { L[k].tgt = (sc.layers && sc.layers[k]) || 0; if (snap) { L[k].cur = L[k].tgt; L[k].set(L[k].cur); } });
   lineState = { 'Dniprovska 750 kV': 1, 'Ferosplavna-1 330 kV': 1 };
   D.zones.features.forEach(f => map.setFeatureState({ source: 'zones', id: f.properties.id }, { f: 0 }));
-  $('#loss').classList.remove('on');
   buildCallouts(sc);
   renderPanel(sc, dir);
   buildLegend(sc);
@@ -755,8 +788,7 @@ function enter(i, snap) {
   setStamp(sc.stamp || '');
   $('#cap').textContent = sc.vo || '';
   $('#counter').style.opacity = 0; $('#ucdpCount').style.opacity = 0;
-  const show = { counter: !!sc.counter, ucdpCount: sc.id === 'frontier', timeline: !!sc.layers.timeline, log: !!sc.layers.log,
-    lclegend: !!sc.overlaySeq, chart: !!sc.chart };
+  const show = { counter: !!sc.counter, ucdpCount: sc.id === 'frontier', timeline: !!sc.layers.timeline, log: !!sc.layers.log, chart: !!sc.chart };
   Object.entries(show).forEach(([id, v]) => { $('#' + id).style.display = v ? '' : 'none'; });
   $('#pdata').classList.toggle('on', Object.values(show).some(Boolean));
   if (show.timeline) buildTimeline();
@@ -808,7 +840,7 @@ function render(dt) {
   const k = 1 - Math.exp(-dt * 2.2);
   Object.values(L).forEach(o => { if (Math.abs(o.tgt - o.cur) > 0.003) { o.cur += (o.tgt - o.cur) * k; o.set(o.cur); } else if (o.cur !== o.tgt) { o.cur = o.tgt; o.set(o.cur); } });
   znppPaint();
-  updateVisibility(sc);
+  updateVisibility(sc, tl);
 
   // animated details
   if (L.particles.cur > 0.01) updateParticles(dt, sc.flow || 1, c.z);
@@ -837,7 +869,6 @@ function render(dt) {
   document.body.classList.toggle('tl', L.timeline.cur > 0.5);
   const capTxt = subAt(sc, tl); if ($('#cap').textContent !== capTxt) $('#cap').textContent = capTxt;
   $('#cap').classList.toggle('on', capOn && !!sc.vo && tl > 1.5 && tl < (sc.capUntil || sc.dur - 0.4) && !chapterCard);
-  if (isRec()) $('#readout').innerHTML = `${c.c[1].toFixed(4)}°N  ${c.c[0].toFixed(4)}°E<br>ALT Z${c.z.toFixed(1)} · TILT ${c.p.toFixed(0)}° · HDG ${(((c.b % 360) + 360) % 360).toFixed(0).padStart(3, '0')}°<br>TERRAIN ×${ex} VERTICAL`;
   $('#scrub .fill').style.width = (clamp(tl / sc.dur, 0, 1) * 100) + '%';
   $('#bNext').classList.toggle('ready', held);
 }
@@ -942,17 +973,38 @@ addEventListener('keydown', e => {
   }
 });
 addEventListener('hashchange', () => { const i = ST.scenes.findIndex(s => s.id === location.hash.slice(1)); if (i >= FIRST) go(i); });
-// the video (clean 1920×1080 frame, subtitles, loop) is the default; ?slides opens the click-through slide view with the side panel (R toggles)
+// the video (clean 1920×1080 frame, subtitles, loop) is the default; ?slides opens the click-through slide view with the side panel (R toggles);
+// ?preload loads every tile of the film before it starts (for recording)
 if (!qs.has('slides')) { document.body.classList.add('rec'); setAuto(true); }
 buildMenu(); setPlay(false);
 
-map.on('load', () => {
+/* ---------- ?preload: every tile of the whole film before it starts ----------
+   For a clean recording: the loading screen counts up while the tiles along the whole camera path (every 1.5 s of
+   every slide) are fetched, then the film starts on a warm cache. They're kept on disk too, so the next load is quick. */
+async function filmTiles() {
+  const tr = map.transform.clone(), seen = new Set(), urls = [];
+  for (const sc of ST.scenes) {
+    const ts = new Set([0, sc.dur]); sc.cam.forEach(c => ts.add(c.t)); for (let t = 0; t < sc.dur; t += 1.5) ts.add(t);
+    ts.forEach(t => poseTiles({ sc, t }, tr, seen, urls));
+    await new Promise(r => setTimeout(r));   // let the loading screen repaint between slides
+  }
+  return urls;
+}
+async function preloadFilm(progress) {
+  const urls = await filmTiles(), q = urls.slice(); let done = 0;
+  const worker = async () => { while (q.length) { const u = q.shift(); try { await fetchTile(u, 'high'); } catch (e) {} progress(++done, urls.length); } };
+  await Promise.all(Array.from({ length: 32 }, worker));
+  return urls.length;
+}
+
+map.on('load', async () => {
   buildLayers(); placeData(); updatePadding();
   addEventListener('resize', () => { buildTimeline(); updatePadding(); });
   const hi = ST.scenes.findIndex(s => s.id === location.hash.slice(1));
   if (hi >= FIRST) seek(ST.scenes[hi].start + 0.001);
   if (qs.has('t')) seek(+qs.get('t'));
   if (qs.has('scene')) { const s = ST.scenes.find(s => s.id === qs.get('scene')); if (s) seek(s.start + 0.001); }
+  if (qs.has('preload')) { const el = $('#loading'); await preloadFilm((d, n) => { if (el) el.textContent = `LOADING ${Math.floor(d / n * 100)}%`; }); }
   const ld = $('#loading'); if (ld) ld.style.opacity = 0; setTimeout(() => $('#loading')?.remove(), 1000);
   if (!qs.has('paused')) setPlay(true);
   const deep = hi >= FIRST || qs.has('t') || qs.has('scene');
@@ -963,7 +1015,7 @@ map.on('load', () => {
   requestAnimationFrame(loop);
 });
 // test hook: render a given time without playing
-window.__film = { seek: t => { seek(t); }, go, get prefetch() { return { queued: PF.queue.length, active: PF.active, fetched: PF.fetched, buildMs: Math.round(PF.ms) }; }, get T() { return T; }, TOTAL, play: () => setPlay(true), get intro() { return intro; },
+window.__film = { seek: t => { seek(t); }, go, tiles: () => filmTiles().then(u => u.length), get prefetch() { return { queued: PF.queue.length, active: PF.active, fetched: PF.fetched, buildMs: Math.round(PF.ms) }; }, get T() { return T; }, TOTAL, play: () => setPlay(true), get intro() { return intro; },
   step: (dt = 0.05) => { render(dt); map.redraw(); },
   tick: (dt = 1 / 30) => { T = clamp(T + dt, 0, TOTAL - 0.001); render(dt); }, // advance the clock by hand (continuity tests)
   sub: (id, tl) => subAt(ST.scenes.find(s => s.id === id), tl), get cues() { return Object.keys(CUES).length; }, // subtitle schedule checks

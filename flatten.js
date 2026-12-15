@@ -7,7 +7,10 @@
    Tiles away from the plant pass straight through; levelled ones are cached. If the grid fails to load, nothing is
    levelled. */
 (() => {
-  const DEM_URL = (z, x, y) => `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`;
+  // the AWS terrain bucket answers on four hostnames; tiles.js spreads the tiles across them (HTTP/1.1: six connections each)
+  const DEM_HOSTS = ['https://s3.amazonaws.com/elevation-tiles-prod', 'https://elevation-tiles-prod.s3.amazonaws.com',
+    'https://s3.us-east-1.amazonaws.com/elevation-tiles-prod', 'https://elevation-tiles-prod.s3.us-east-1.amazonaws.com'].map(h => h + '/terrarium/{z}/{x}/{y}.png');
+  const DEM_URL = (z, x, y) => TileNet.url(DEM_HOSTS, z, x, y);
   let G = null;
   const b64 = (s, T) => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new T(u.buffer); };
   const ready = fetch('models/flatten.json').then(r => r.ok ? r.json() : Promise.reject(r.status)).then(j => {
@@ -29,13 +32,6 @@
   }
   const height = (lng, lat, dem) => { const s = sample(lng, lat); return dem + s.w * (s.t - dem); };
 
-  async function get(url, tries = 3) { // a failed tile is retried rather than left as a hole in the terrain
-    for (let k = 0; ; k++) {
-      try { const r = await fetch(url, { credentials: 'omit' }); if (r.ok) return r.arrayBuffer(); if (r.status < 500 || k >= tries - 1) throw new Error(`HTTP ${r.status}`); }
-      catch (e) { if (k >= tries - 1) throw e; }
-      await new Promise(res => setTimeout(res, 300 * (k + 1)));
-    }
-  }
   const tileLng = (x, z) => x / 2 ** z * 360 - 180;
   const tileLat = (y, z) => { const n = Math.PI - 2 * Math.PI * y / 2 ** z; return 180 / Math.PI * Math.atan(Math.sinh(n)); };
   async function level(buf, z, x, y) {
@@ -59,18 +55,18 @@
     cx.putImageData(img, 0, 0);
     return (await cv.convertToBlob({ type: 'image/png' })).arrayBuffer();
   }
-  const cache = new Map(); // 'z/x/y' → Promise<ArrayBuffer>; shared by the terrain and hillshade sources
-  function tile(z, x, y) {
+  const cache = new Map(); // 'z/x/y' → Promise<ArrayBuffer>; shared by the terrain and hillshade sources (and kept on disk by tiles.js)
+  function tile(z, x, y, priority = 'high') {
     const k = `${z}/${x}/${y}`; if (cache.has(k)) { const v = cache.get(k); cache.delete(k); cache.set(k, v); return v; }
     const pr = (async () => {
-      const buf = await get(DEM_URL(z, x, y)); const g = await ready;
+      const buf = await TileNet.get(DEM_URL(z, x, y), priority); const g = await ready;
       if (!g) return buf;
       const w = tileLng(x, z), e = tileLng(x + 1, z), n = tileLat(y, z), s = tileLat(y + 1, z);
       if (e < g.west || w > g.east || s > g.north || n < g.south) return buf; // nowhere near the plant
       return level(buf, z, x, y);
     })();
     pr.catch(() => cache.delete(k));
-    cache.set(k, pr); if (cache.size > 500) cache.delete(cache.keys().next().value);
+    cache.set(k, pr); if (cache.size > 1500) cache.delete(cache.keys().next().value);
     return pr;
   }
   if (window.maplibregl) maplibregl.addProtocol('flatdem', async params => {

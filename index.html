@@ -22,8 +22,12 @@
   --body:"IBM Plex Sans",system-ui,sans-serif;
   --glass:rgba(10,13,15,.72); --edge:rgba(255,255,255,.12); --edge2:rgba(255,255,255,.06);
   --blur:blur(18px) saturate(1.3);
-  --gut:20px; --pw:clamp(320px,25vw,380px); --rw:250px;
+  --gut:20px; --pw:clamp(320px,25vw,380px); --rw:300px;
+  /* one pixel of the studio layout. The layout's sizes are for a 1920 × 1080 frame, so in the video they scale with the window's height
+     (exactly 1 px when recording at 1080); in the slide view they stay at their nominal size */
+  --u:1px;
 }
+body.rec{--u:calc(100vh / 1080)}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);overflow:hidden;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;border-radius:0}
@@ -104,11 +108,20 @@ button:focus-visible,#menu a:focus-visible{outline:1px solid var(--k750);outline
 #pdata #log .e span{-webkit-line-clamp:1}
 @media (max-height:680px){#pdata #log{display:none!important}}
 
-/* ───────────── legend + data cards ───────────── */
-#legend{padding:8px 11px;pointer-events:none}
-#legend:empty{display:none}
-#legend .row{display:flex;align-items:center;gap:9px;font:11px/1.35 var(--body);color:var(--ink2);padding:2px 0}
+/* ───────────── legend, per the studio layout: CST Regular 14 px, white text on a solid black box, symbols to the left of the text ───────────── */
+#legend{background:#000;color:#fff;padding:calc(10 * var(--u)) calc(14 * var(--u)) calc(11 * var(--u));pointer-events:none;
+  font:400 calc(14 * var(--u))/1.35 "CST",var(--sans);width:max-content;max-width:100%}
+#legend.none{display:none}
+#legend .lh{margin-bottom:calc(5 * var(--u))}
+#legend .row{display:flex;align-items:center;gap:calc(10 * var(--u));padding:calc(2 * var(--u)) 0}
 #legend .sw{flex:none;width:20px;height:11px;display:grid;place-items:center}
+/* the land-change colour ramp (water scene): a bar with its two ends named */
+#lclegend{min-width:calc(280 * var(--u));margin-top:calc(6 * var(--u))}
+#legend .rows:empty+#lclegend{margin-top:0}
+#lclegend .bar{height:calc(9 * var(--u));margin-top:calc(5 * var(--u))}
+#lclegend .ab{display:flex;justify-content:space-between;gap:calc(16 * var(--u));margin-top:calc(3 * var(--u))}
+/* the video: top-left corner of the frame */
+body.rec #legend{position:absolute;left:calc(32 * var(--u));top:calc(32 * var(--u));max-width:calc(560 * var(--u));z-index:6}
 #rightcol{position:absolute;top:var(--gut);right:var(--gut);width:var(--rw);display:flex;flex-direction:column;gap:10px;z-index:4;pointer-events:none;transition:opacity .8s,transform .8s}
 #rightcol>*{transition:opacity .7s}
 .card{padding:10px 12px}
@@ -116,10 +129,8 @@ button:focus-visible,#menu a:focus-visible{outline:1px solid var(--k750);outline
 #ucdpCount .v{color:#ff8a7a}
 #counter .k,#ucdpCount .k{margin-top:6px;font:500 9.5px/1.5 var(--mono);letter-spacing:.12em;color:var(--dim)}
 #log{padding:10px 10px 6px;font:10.5px/1.45 var(--mono)}
-#lclegend{padding:10px 12px;font:9.5px/1.4 var(--mono);letter-spacing:.1em;color:var(--dim)}
-#lclegend .t{color:var(--ink);margin-bottom:7px}#lclegend .bar{height:8px}#lclegend .ab{display:flex;justify-content:space-between;margin-top:5px}#lclegend .s{margin-top:5px;color:var(--faint);font-size:8.5px}
 #chart{padding:8px 10px}#chart svg{width:100%;height:auto;display:block;font-family:var(--mono)}
-#pdata #lclegend,#pdata #chart{padding:8px 0;border-top:1px solid var(--edge2)}
+#pdata #chart{padding:8px 0;border-top:1px solid var(--edge2)}
 #log .h{font:500 9.5px var(--mono);letter-spacing:.18em;color:var(--dim);margin-bottom:7px}
 #log .e{padding:5px 7px 5px 9px;border-left:2px solid var(--faint);margin-bottom:4px;background:rgba(0,0,0,.25);transition:background .6s}
 #log .e.new{background:rgba(255,45,85,.22)}
@@ -129,17 +140,9 @@ button:focus-visible,#menu a:focus-visible{outline:1px solid var(--k750);outline
 #log .e.loss{border-color:var(--hit)} #log .e.repair{border-color:var(--ok)} #log .e.strike{border-color:var(--k330)} #log .e.line{border-color:var(--k750)} #log .e.ctx{border-color:var(--water)}
 
 /* ───────────── map-area overlays ───────────── */
-#loss{left:calc((var(--pw) + 100vw - var(--rw)) / 2);top:var(--gut);transform:translateX(-50%);text-align:center;opacity:0;transition:opacity .25s;padding:10px 18px 12px;width:max-content;max-width:calc(100vw - var(--pw) - var(--rw) - var(--gut) * 4);z-index:5;
-  border-color:rgba(255,45,85,.5);background:rgba(40,6,14,.75)}
-#loss.on{opacity:1}
-body:not(.rec) #loss{display:none}
-#loss .k{font:500 10px var(--mono);letter-spacing:.24em;color:var(--hit)}
-#loss .v{font:600 clamp(18px,2vw,26px) var(--sans);letter-spacing:.06em;margin-top:4px}
-#loss .s{font:11.5px/1.45 var(--body);color:var(--ink2);margin:4px auto 0;max-width:480px}
 #timeline{left:50%;transform:translateX(-50%);width:min(960px,calc(100vw - var(--gut) * 2));bottom:var(--gut);height:148px;opacity:0;padding:8px 14px;z-index:3}
 #timeline svg{width:100%;display:block;font-family:var(--mono)}
 #timeline .tnote{font:8px/1.4 var(--mono);color:var(--faint);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#readout{display:none;right:var(--gut);bottom:30px;text-align:right;font:10px/1.6 var(--mono);color:var(--dim);text-shadow:0 1px 6px #000}
 #attrib{position:absolute;left:var(--gut);bottom:5px;max-width:min(560px,calc(100vw - var(--gut)*2));font:8px/1.4 var(--mono);letter-spacing:.01em;color:var(--faint);opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px #000;z-index:5;transition:opacity .4s}
 #attrib:hover{opacity:1;white-space:normal}
 #attrib b{font-weight:500;color:var(--ink2)}
@@ -151,30 +154,28 @@ body.intro #attrib{opacity:0}
 .co .dot{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;border:1.5px solid var(--ink);box-shadow:0 0 10px rgba(255,255,255,.5);transform:scale(0);transition:transform .5s cubic-bezier(.2,.9,.3,1.3)}
 .co .dot::after{content:"";position:absolute;inset:2.5px;border-radius:50%;background:var(--ink)}
 .co .stem{position:absolute;left:-.5px;bottom:0;width:1px;background:linear-gradient(to top,var(--ink),rgba(255,255,255,.35));height:0;transition:height .7s cubic-bezier(.3,.8,.3,1) .15s}
-.co .lab{position:absolute;white-space:nowrap;opacity:0;transform:translateY(6px);transition:opacity .5s .55s,transform .5s .55s;
-  background:rgba(10,13,15,.78);border:1px solid var(--edge);padding:6px 10px 7px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.co .lab .i{font:500 10px var(--mono);color:var(--k750);margin-right:7px}
-.co .lab b{font:600 14px var(--sans);letter-spacing:.03em}
-.co .lab small{display:block;font:11px var(--body);color:var(--ink2);margin-top:2px}
+/* labels, per the studio layout: CST Medium 18 px, white, on a black box at 30% opacity */
+.co .lab{position:absolute;width:max-content;max-width:calc(480 * var(--u));text-wrap:pretty;opacity:0;transform:translateY(6px);transition:opacity .5s .55s,transform .5s .55s;
+  background:rgba(0,0,0,.3);color:#fff;padding:calc(5 * var(--u)) calc(10 * var(--u)) calc(6 * var(--u));font:500 calc(18 * var(--u))/1.3 "CST",var(--sans)}
+.co .lab b,.co .lab small{display:block;font:inherit;color:inherit}
 .co.c .lab{transform:translate(-50%,6px)} .co.r .lab{left:0} .co.l .lab{right:0}
 .co.on .dot{transform:scale(1)} .co.on .lab{opacity:1;transform:translateY(0)} .co.c.on .lab{transform:translate(-50%,0)}
 .co.ring .dot{border-style:dashed}
-.co.on.dim .lab{opacity:.18;transition:opacity .35s,transform .5s .55s}
+/* two labels collide: the newer one stays, the older one steps out of the way (fully: the 30% box would show its text through) */
+.co.on.dim .lab{opacity:0;transition:opacity .35s,transform .5s .55s}
 .co.on.dim .stem{opacity:.35}
 
-/* ───────────── record mode (R / ?rec=1): clean frame with full-screen captions ───────────── */
+/* ───────────── the video (default; ?slides for the click-through view): a clean frame. The only text on screen is
+   the subtitles, the legend and the labels; the slide view's data panels (timeline, log, counters, chart) stay in the hidden panel ───────────── */
 #card,#cap,#title{display:none}
-body.rec #panel,body.rec #legend{opacity:0;pointer-events:none}
-body.rec #card,body.rec #cap,body.rec #readout{display:block}
+body.rec #panel{opacity:0;pointer-events:none}
+body.rec #card,body.rec #cap{display:block}
 body.rec #title{display:flex}
-body.rec #loss{left:50%;max-width:none}
-body.rec #attrib{display:none}
-/* subtitles, per the studio layout: CST Regular 40 px, fill #FFDE00, 1 px black stroke (sizes are for a 1080 px tall frame, and scale with it) */
-#cap{--u:calc(100vh / 1080);left:50%;bottom:calc(22 * var(--u));transform:translateX(-50%);width:calc(1180 * var(--u));max-width:92vw;text-align:center;text-wrap:balance;
+body.rec #attrib,body.rec #flatnote{display:none}
+/* subtitles, per the studio layout: CST Regular 40 px, fill #FFDE00, 1 px black stroke */
+#cap{left:50%;bottom:calc(22 * var(--u));transform:translateX(-50%);width:calc(1180 * var(--u));max-width:92vw;text-align:center;text-wrap:balance;
   font:400 calc(40 * var(--u))/1.25 "CST",var(--sans);color:#FFDE00;-webkit-text-stroke:max(1px,calc(1 * var(--u))) #000;opacity:0;transition:none}
 #cap.on{opacity:1}
-/* subtitles stay pinned to the bottom edge; the repair-scene timeline lifts above them instead */
-body.rec #timeline{bottom:calc(100vh / 1080 * 136)}
 #bSnd[hidden]{display:none}
 #card{left:44px;top:50%;transform:translateY(-50%);opacity:0}
 #card.on{opacity:1}
@@ -191,7 +192,7 @@ body.rec #timeline{bottom:calc(100vh / 1080 * 136)}
 #loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:12px var(--mono);letter-spacing:.3em;color:var(--dim);background:var(--bg);z-index:9;transition:opacity 1s}
 
 /* ───────────── narrower desktop windows ───────────── */
-@media (max-width:1200px) and (min-width:901px){:root{--pw:300px;--rw:220px}}
+@media (max-width:1200px) and (min-width:901px){:root{--pw:300px;--rw:260px}}
 @media (max-height:640px),(max-width:600px){.co .lab small{display:none}}
 
 /* ───────────── portrait phones / tablets: panel docks at the bottom ───────────── */
@@ -201,18 +202,16 @@ body.rec #timeline{bottom:calc(100vh / 1080 * 136)}
   #pdata #log{display:none!important}
   body.intro #panel{transform:translateY(6px)}
   #rightcol{width:auto;left:var(--gut);flex-direction:row;justify-content:flex-end}
-  #legend,#attrib,#readout{display:none!important}
+  body:not(.rec) #legend,#attrib{display:none!important}
   #counter .v,#ucdpCount .v{font-size:34px}
   #counter .k,#ucdpCount .k{font-size:8.5px;max-width:200px}
-  #loss{left:50%;width:calc(100vw - 20px);max-width:none}
 }
 /* landscape phones: slim side panel only */
 @media (max-width:900px) and (max-height:520px){
   :root{--gut:10px;--pw:min(300px,40vw)}
-  #rightcol,#legend,#attrib,#readout,#pdata #log{display:none!important}
+  #rightcol,body:not(.rec) #legend,#attrib,#pdata #log{display:none!important}
   .slide h2{font-size:19px}
   .lede{font-size:13.5px}
-  #loss{max-width:calc(100vw - var(--pw) - var(--gut) * 3);left:calc((var(--pw) + 100vw) / 2)}
 }
 @media (prefers-reduced-motion:reduce){.slide{animation:none}}
 </style>
@@ -223,15 +222,13 @@ body.rec #timeline{bottom:calc(100vh / 1080 * 136)}
 <div id="dimmer"></div>
 <div id="black"></div>
 
-<div id="loss" class="hud glass"><div class="k">COMPLETE LOSS OF OFF-SITE POWER</div><div class="v"></div><div class="s"></div></div>
 <div id="timeline" class="hud glass"><svg viewBox="0 0 1000 120"></svg><div class="tnote"></div></div>
-<div id="readout" class="hud"></div>
 <div id="rightcol">
-  <div id="legend" class="glass"></div>
+  <div id="legend" class="none"><div class="lh">Legend</div><div class="rows"></div>
+    <div id="lclegend" style="opacity:0;display:none"><div class="t"></div><div class="bar"></div><div class="ab"><span class="a"></span><span class="b"></span></div></div></div>
   <div id="counter" class="glass card" style="opacity:0;display:none"><div class="v">0</div><div><div class="k"></div><div class="k note"></div></div></div>
   <div id="ucdpCount" class="glass card" style="opacity:0;display:none"><div class="v">0</div><div class="k">FATAL EVENTS NEAR THE PLANT · UCDP GED</div></div>
   <div id="log" class="glass" style="opacity:0;display:none"><div class="h">OFF-SITE POWER</div><div class="list"></div></div>
-  <div id="lclegend" class="glass" style="opacity:0;display:none"><div class="t"></div><div class="bar"></div><div class="ab"><span class="a"></span><span class="b"></span></div><div class="s">Sentinel-2 · Google Earth Engine</div></div>
   <div id="chart" class="glass" style="opacity:0;display:none"><svg viewBox="0 0 420 150"></svg></div>
 </div>
 
@@ -266,6 +263,7 @@ body.rec #timeline{bottom:calc(100vh / 1080 * 136)}
 <script src="extra.js"></script>
 <script src="banks.js"></script>
 <script src="story.js"></script>
+<script src="tiles.js"></script>
 <script src="flatten.js"></script>
 <script src="plant3d.js"></script>
 <script src="film.js"></script>

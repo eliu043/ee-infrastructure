@@ -110,7 +110,7 @@ window.STORY = {
       { t: 28.5, d: 4.5, ll: P.crossing, title: 'Cut', sub: 'Power lines', h: 70, side: 'r' },
       { t: 29.5, d: 3.5, ll: [34.33, 47.45], title: 'Drained', sub: 'Kakhovka reservoir', h: 60, side: 'l' },
       { t: 30.5, d: 2.5, ll: [34.5258, 47.5186], title: 'Fortified', sub: 'Trenches and positions', h: 110, side: 'l' },
-      { t: 31.5, d: 2, ll: P.znpp, title: 'Held hostage', sub: 'Zaporizhzhia NPP', h: 150 },
+      { t: 31.5, d: 2, ll: P.znpp, title: 'Held hostage', sub: 'Zaporizhzhia NPP', h: 230 },   // above 'Cut' (labels are 18 px, per the studio layout)
     ],
     sources: 'Additional Protocol I to the Geneva Conventions (1977), Art. 56 · Imagery: Sentinel-2 cloudless 2024, EOX · Lines, roads, rail: OpenStreetMap',
     credit: 'AP I Art. 56 · Sentinel-2 2024, EOX · OpenStreetMap',   // short line for the bottom-left credits
@@ -133,7 +133,7 @@ window.STORY = {
       { t: 4, d: 16, ll: P.znpp, title: 'Zaporizhzhia NPP', sub: '6 × VVER-1000 reactors · ~6 GW · largest in Europe', h: 120 },
       { t: 8, d: 12, ll: P.enerhodar, title: 'Enerhodar', sub: 'District heat from the plant', h: 80, side: 'r' },
       { t: 12, d: 8, ll: P.tpp, title: 'Zaporizhzhia thermal plant', sub: '330 kV switchyard', h: 50, side: 'l' },
-      { t: 16, d: 4, ll: [34.58, 47.535], title: '750 kV / 330 kV export lines', sub: 'Roughly a fifth of national generation', h: 60, side: 'l' },
+      { t: 16, d: 4, ll: [34.58, 47.535], title: '750 kV / 330 kV export lines', sub: 'Roughly a fifth of national generation', h: 60, side: 'r' },   // right: at 18 px it ran off the left edge
     ],
     sources: 'Lines: OpenStreetMap (power=line, ≥150 kV) · Imagery: Sentinel-2 cloudless 2021, EOX',
     credit: 'Lines: OpenStreetMap',   // short line for the bottom-left credits
@@ -154,10 +154,11 @@ window.STORY = {
       at(23, C.occEnd, 'io'),
     ],
     callouts: [
-      { t: 1.6, d: 20.4, ll: P.znpp, title: 'Seized 4 March 2022', sub: 'Left (south) bank — under Russian occupation', h: 150, side: 'r' },
-      { t: 5, d: 17, ll: P.nikopol, title: 'Nikopol', sub: 'Right bank — Ukrainian-held', h: 70, side: 'l' },
+      // placed so the four 18 px labels don't overlap: Seized to the left of the plant, Nikopol and Frontline raised
+      { t: 1.6, d: 20.4, ll: P.znpp, title: 'Seized 4 March 2022', sub: 'Left (south) bank — under Russian occupation', h: 150, side: 'l' },
+      { t: 5, d: 17, ll: P.nikopol, title: 'Nikopol', sub: 'Right bank — Ukrainian-held', h: 140, side: 'r' },
       { t: 7, d: 15, ll: P.marhanets, title: 'Marhanets', sub: 'Right bank — Ukrainian-held', h: 50, side: 'r' },
-      { t: 10, d: 12, ll: [34.47, 47.535], title: 'Frontline', sub: 'Runs along the Dnipro / Kakhovka reservoir', h: 110, side: 'l' },
+      { t: 10, d: 12, ll: [34.47, 47.535], title: 'Frontline', sub: 'Runs along the Dnipro / Kakhovka reservoir', h: 210, side: 'l' },
     ],
     sources: 'Reservoir outline: OSM, 2023-05-01 · Frontline drawn schematically along the river',
     credit: 'Reservoir: OSM · frontline schematic',   // short line for the bottom-left credits
@@ -259,7 +260,7 @@ window.STORY = {
     callouts: [
       { t: 2.2, d: 6, ll: [34.6236, 47.8325], title: 'Dniprovska 750 kV', sub: 'Main line', h: 60 },
       { t: 3.2, d: 5, ll: [34.42, 47.6], title: 'Ferosplavna-1 330 kV', sub: 'Backup line', h: 60, side: 'l' },
-      { t: 10, d: 8, ll: P.crossing, title: 'Z6 · span over the Dnipro', sub: 'The frontline', h: 90 },
+      { t: 10, d: 8, ll: P.crossing, title: 'Z6 · span over the Dnipro', sub: 'The frontline', h: 170 },   // above 'Repaired 100 m above water'
       { t: 13.5, d: 4.5, ll: [34.655, 47.585], title: 'Repaired 100 m above water', sub: 'June 2026', h: 40, side: 'r' },
       { t: 21.5, d: 8, ll: [34.598, 47.522], title: 'Z7 · ~1.5 km from the plant', sub: '23 Sep 2025 · one month on diesel', h: 70 },
       { t: 33.5, d: 3.5, ll: [34.48, 47.61], title: 'Z1 · north bank', sub: '20 Aug 2026 · 26th loss', h: 70, side: 'l' },
@@ -342,7 +343,7 @@ window.STORY = {
       { t: 8, d: 9, ll: P.kharkiv, title: 'Kharkiv', sub: '', h: 30 },
       { t: 9, d: 8, ll: P.odesa, title: 'Odesa', sub: '', h: 30 },
       { t: 10, d: 7, ll: P.dnipro, title: 'Dnipro', sub: '', h: 30 },
-      { t: 11, d: 6, ll: P.znpp, title: 'ZNPP', sub: 'Suspended', h: 50, side: 'l' },
+      { t: 11, d: 6, ll: P.znpp, title: 'ZNPP', sub: 'Suspended', h: 20, side: 'l' },   // low, under the Dnipro label
     ],
     sources: 'Night lights: NOAA VIIRS DNB monthly (VCMSLCFG), Sep–Nov 2021 median, via Google Earth Engine (studio EE_VIIRS method) · then NASA Black Marble 2016 · lights dimmed for illustration, not a measurement of 2026 outages',
     credit: 'VIIRS monthly 2021 via Earth Engine · NASA Black Marble 2016 · dimming illustrative',   // short line for the bottom-left credits

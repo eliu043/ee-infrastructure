@@ -1,6 +1,6 @@
 # Infrastructure: Instruments of Power — 5:16 film script
 
-**Studio cut (14 Dec 2026):** silent, subtitles only (CST Regular 40 px, #FFDE00, 1 px black stroke), per *Video Essay - LAYOUT*. No title or chapter cards. 12 scenes: kyiv · hostage · law · lifeline · occupation · draw · water · dependency · repair · supply · frontier · winter. Subtitles split each line into two-line chunks paced as the old voice-over spoke them (`audio/cues.json`, matched by wording), or at 136 wpm for new wording. `?sound` brings the old voice back. To cut time out of a scene: `python3 tools/retime.py water:44.5-49.5`. The voiced 7:42 version is archived in `../archive/powerlines-film-v1-voiceover/`. Sections below describe the voiced version.
+**Studio cut (14 Dec 2026):** silent, subtitles only (CST Regular 40 px, #FFDE00, 1 px black stroke), per *Video Essay - LAYOUT*. No title or chapter cards. The only text on screen is the subtitles, the legend (top left: CST Regular 14 px, white on a solid black box, symbols left of the text) and the labels (CST Medium 18 px, white, on a black box at 30% opacity); the data panels (timeline, outage log, counters, pond chart) appear only in the `?slides` view. Sizes are for a 1920×1080 frame and scale with the window's height. For a clean recording, open `?preload`: the loading screen counts up while every tile of the film is fetched, then it plays on a warm cache (tiles are also kept on disk, so later loads are quick). 12 scenes: kyiv · hostage · law · lifeline · occupation · draw · water · dependency · repair · supply · frontier · winter. Subtitles split each line into two-line chunks paced as the old voice-over spoke them (`audio/cues.json`, matched by wording), or at 136 wpm for new wording. `?sound` brings the old voice back. To cut time out of a scene: `python3 tools/retime.py water:44.5-49.5`. The voiced 7:42 version is archived in `../archive/powerlines-film-v1-voiceover/`. Sections below describe the voiced version.
 
 A narrated web film. Camera, callouts and data animations are all driven by one clock, so every take is identical. Edit `story.js` to change timing, camera or text. `film.js` is the engine.
 
@@ -22,11 +22,11 @@ The site opens on the centred title, which fades after a few seconds into a comp
 | ❚❚ button / Space | pause / play the current slide · replay it once it has finished |
 | Red line above the buttons | the slide's progress; click or drag it to scrub |
 | A | autoplay: run straight on into the next slide (the old continuous film) |
-| R | record mode: hides the panel and legend, shows full-screen captions, chapter cards and title, autoplay on |
+| R | switch between the video (clean frame: subtitles, legend top left, labels; autoplay on) and the slide view |
 | C | captions on/off (record mode) |
 | F | fullscreen |
 | Home / End | first / last chapter |
-| URL | `#repair` opens that slide and skips the opening title (the address updates as you go) · `?t=95` · `?scene=repair` · `?slides` (click-through slide view; the video view is the default) · `?nocap=1` · `?paused` · `?mute=1` |
+| URL | `#repair` opens that slide and skips the opening title (the address updates as you go) · `?t=95` · `?scene=repair` · `?slides` (click-through slide view; the video view is the default) · `?preload` (fetch the whole film's tiles first) · `?nocap=1` · `?paused` · `?mute=1` |
 
 ## Soundtrack
 `audio/soundtrack.m4a` plays in sync with the film: narration plus a low backing drone. The film follows the audio clock, so scrubbing and chapter jumps stay aligned. **M** toggles sound; `?mute=1` starts silent.
